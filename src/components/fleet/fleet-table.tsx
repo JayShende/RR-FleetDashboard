@@ -1,0 +1,271 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  flexRender,
+  getCoreRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type SortingState,
+} from "@tanstack/react-table";
+import { AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
+
+import {
+  DEFAULT_FLEET_TABLE_PAGE_SIZE,
+  fleetColumns,
+  FLEET_TABLE_PAGE_SIZES,
+} from "@/components/fleet/fleet-columns";
+import { FleetExportButton } from "@/components/fleet/export-button";
+import { FleetFilters } from "@/components/fleet/fleet-filters";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { getTruckDetailHref } from "@/lib/fleet/display";
+import {
+  DEFAULT_FLEET_TABLE_FILTERS,
+  filterFleetVehicles,
+  type FleetTableFilters,
+} from "@/lib/fleet/fleet-filters";
+import type { FleetVehicleViewModel } from "@/lib/fleetx/view-models";
+import { useFleetSnapshot } from "@/lib/swr/use-fleet-snapshot";
+
+const EMPTY_VEHICLES: FleetVehicleViewModel[] = [];
+
+function FleetTableSkeleton() {
+  return (
+    <div className="space-y-3" aria-hidden="true">
+      {Array.from({ length: 8 }, (_, index) => (
+        <Skeleton key={index} className="h-10 w-full" />
+      ))}
+    </div>
+  );
+}
+
+export function FleetTable() {
+  const router = useRouter();
+  const [hasMounted, setHasMounted] = useState(false);
+  const [filters, setFilters] = useState<FleetTableFilters>(
+    DEFAULT_FLEET_TABLE_FILTERS,
+  );
+  const [sorting, setSorting] = useState<SortingState>([
+    { id: "vehicleNumber", desc: false },
+  ]);
+  const { data, error, isLoading } = useFleetSnapshot();
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
+  const vehicles = data?.vehicles ?? EMPTY_VEHICLES;
+  const filteredVehicles = useMemo(
+    () => filterFleetVehicles(vehicles, filters),
+    [vehicles, filters],
+  );
+
+  const table = useReactTable({
+    data: filteredVehicles,
+    columns: fleetColumns,
+    state: {
+      sorting,
+    },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    initialState: {
+      pagination: {
+        pageSize: DEFAULT_FLEET_TABLE_PAGE_SIZE,
+      },
+    },
+  });
+
+  const showInitialLoading = !hasMounted || (isLoading && !data);
+  const pageCount = table.getPageCount();
+  const pageIndex = table.getState().pagination.pageIndex;
+  const pageSize = table.getState().pagination.pageSize;
+
+  return (
+    <Card className="min-w-0">
+      <CardHeader className="border-b">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1.5">
+            <CardTitle>Fleet explorer</CardTitle>
+            <CardDescription>
+              Search, filter, and inspect live telemetry for all current trucks.
+            </CardDescription>
+          </div>
+          <FleetExportButton />
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4 pt-6">
+        <FleetFilters
+          filters={filters}
+          onFiltersChange={(nextFilters) => {
+            setFilters(nextFilters);
+            table.setPageIndex(0);
+          }}
+          resultCount={filteredVehicles.length}
+          totalCount={vehicles.length}
+        />
+
+        {hasMounted && error ? (
+          <Alert variant="destructive">
+            <AlertCircle />
+            <AlertTitle>Fleet data unavailable</AlertTitle>
+            <AlertDescription>
+              {error instanceof Error
+                ? error.message
+                : "The fleet explorer could not be loaded."}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {showInitialLoading ? (
+          <FleetTableSkeleton />
+        ) : (
+          <>
+            <div className="rounded-lg border">
+              <Table>
+                <TableHeader>
+                  {table.getHeaderGroups().map((headerGroup) => (
+                    <TableRow key={headerGroup.id}>
+                      {headerGroup.headers.map((header) => (
+                        <TableHead key={header.id}>
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(
+                                header.column.columnDef.header,
+                                header.getContext(),
+                              )}
+                        </TableHead>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableHeader>
+                <TableBody>
+                  {table.getRowModel().rows.length > 0 ? (
+                    table.getRowModel().rows.map((row) => {
+                      const vehicle = row.original;
+                      const detailHref = getTruckDetailHref(vehicle.vehicleId);
+
+                      return (
+                        <TableRow
+                          key={row.id}
+                          tabIndex={0}
+                          role="link"
+                          aria-label={`View details for ${vehicle.vehicleNumber}`}
+                          className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                          onClick={() => router.push(detailHref)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              router.push(detailHref);
+                            }
+                          }}
+                        >
+                          {row.getVisibleCells().map((cell) => (
+                            <TableCell key={cell.id}>
+                              {flexRender(
+                                cell.column.columnDef.cell,
+                                cell.getContext(),
+                              )}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      );
+                    })
+                  ) : (
+                    <TableRow>
+                      <TableCell
+                        colSpan={fleetColumns.length}
+                        className="h-24 text-center text-muted-foreground"
+                      >
+                        No vehicles match the current filters.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2">
+                <Label htmlFor="fleet-page-size">Rows per page</Label>
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={(value) => {
+                    if (value) {
+                      table.setPageSize(Number(value));
+                    }
+                  }}
+                >
+                  <SelectTrigger id="fleet-page-size" size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FLEET_TABLE_PAGE_SIZES.map((size) => (
+                      <SelectItem key={size} value={String(size)}>
+                        {size}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm text-muted-foreground">
+                  Page {pageCount === 0 ? 0 : pageIndex + 1} of {pageCount}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => table.previousPage()}
+                  disabled={!table.getCanPreviousPage()}
+                >
+                  <ChevronLeft aria-hidden="true" />
+                  Previous
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => table.nextPage()}
+                  disabled={!table.getCanNextPage()}
+                >
+                  Next
+                  <ChevronRight aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
