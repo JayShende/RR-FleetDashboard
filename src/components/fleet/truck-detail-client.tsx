@@ -312,8 +312,8 @@ export function TruckDetailClient({ vehicleId }: TruckDetailClientProps) {
     refreshApiPath,
     () => fetchFocusedVehicle(snapshotVehicle!.vehicleNumber),
     {
+      refreshInterval: 0,
       revalidateOnFocus: false,
-      shouldRetryOnError: false,
     },
   );
 

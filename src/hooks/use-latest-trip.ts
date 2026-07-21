@@ -11,6 +11,8 @@ import type {
   LatestTripSummaryViewModel,
   RoutePointViewModel,
 } from "@/lib/fleetx/view-models";
+import { createVisibilityInterval } from "@/lib/polling/visibility-interval";
+import { LATEST_TRIP_REFRESH_INTERVAL_MS } from "@/lib/swr/config";
 import {
   applyLatestTripRouteUpdate,
   getGreatestServerTime,
@@ -142,6 +144,32 @@ export function useLatestTrip(
     }
 
     void runFetch(vehicleId, false);
+  }, [vehicleId, runFetch]);
+
+  useEffect(() => {
+    if (vehicleId === null) {
+      return;
+    }
+
+    const poller = createVisibilityInterval({
+      intervalMs: LATEST_TRIP_REFRESH_INTERVAL_MS,
+      onTick: () => {
+        void runFetch(vehicleId, true);
+      },
+    });
+
+    poller.start();
+
+    const handleVisibilityChange = () => {
+      poller.handleVisibilityChange();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      poller.stop();
+    };
   }, [vehicleId, runFetch]);
 
   useEffect(
