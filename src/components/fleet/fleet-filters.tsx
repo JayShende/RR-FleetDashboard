@@ -63,7 +63,7 @@ export function FleetFilters({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="fleet-status-filter">Status</Label>
+          <Label htmlFor="fleet-status-filter">Current status</Label>
           <Select
             value={filters.status}
             onValueChange={(value) =>

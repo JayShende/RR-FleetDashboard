@@ -104,14 +104,22 @@ describe("fleet export", () => {
   });
 
   it("includes only approved operational columns", () => {
-    const row = vehicleToExportRow(createVehicle());
+    const row = vehicleToExportRow(
+      createVehicle({
+        rawStatus: "Ignition Off",
+        statusCategory: "UNKNOWN",
+        rawCurrentStatus: "PARKED",
+        currentStatusCategory: "PARKED",
+      }),
+    );
 
     assert.equal(row.length, FLEET_EXPORT_COLUMNS.length);
     assert.match(row.join("|"), /MH12AB1234/);
     assert.match(row.join("|"), /Tata LPT/);
     assert.match(row.join("|"), /Ravi Kumar/);
-    assert.match(row.join("|"), /Running/);
-    assert.match(row.join("|"), /RUNNING/);
+    assert.match(row.join("|"), /Parked/);
+    assert.match(row.join("|"), /PARKED/);
+    assert.doesNotMatch(row.join("|"), /Ignition Off|UNKNOWN/i);
     assert.match(row.join("|"), /Pune, Maharashtra/);
     assert.doesNotMatch(row.join("|"), /101/);
     assert.doesNotMatch(row.join("|"), /battery|ignition|rssi/i);

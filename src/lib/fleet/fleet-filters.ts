@@ -58,7 +58,7 @@ export function filterFleetVehicles(
 
     if (
       filters.status !== "ALL" &&
-      vehicle.statusCategory !== filters.status
+      vehicle.currentStatusCategory !== filters.status
     ) {
       return false;
     }

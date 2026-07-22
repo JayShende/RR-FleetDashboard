@@ -58,6 +58,20 @@ describe("fleet geojson conversion", () => {
     assert.equal(geoJson.features[0]?.properties.locationLabel, "Pune, Maharashtra");
   });
 
+  it("uses currentStatus for marker status when status differs", () => {
+    const geoJson = toFleetGeoJson([
+      createVehicle({
+        rawStatus: "Ignition Off",
+        statusCategory: "UNKNOWN",
+        rawCurrentStatus: "PARKED",
+        currentStatusCategory: "PARKED",
+      }),
+    ]);
+
+    assert.equal(geoJson.features[0]?.properties.rawStatus, "PARKED");
+    assert.equal(geoJson.features[0]?.properties.statusCategory, "PARKED");
+  });
+
   it("skips invalid coordinates without failing the collection", () => {
     const geoJson = toFleetGeoJson([
       createVehicle({

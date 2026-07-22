@@ -51,6 +51,7 @@ export function isMappableVehicle(vehicle: FleetVehicleViewModel): boolean {
 
 /**
  * Converts normalized fleet vehicles to a GeoJSON source.
+ * Marker status uses Fleetx `currentStatus` (operational category).
  * Invalid coordinates are skipped without failing the collection.
  */
 export function toFleetGeoJson(
@@ -77,8 +78,8 @@ export function toFleetGeoJson(
         vehicleNumber: vehicle.vehicleNumber,
         driverName: vehicle.driverName,
         speed: vehicle.speed,
-        rawStatus: vehicle.rawStatus,
-        statusCategory: vehicle.statusCategory,
+        rawStatus: vehicle.rawCurrentStatus,
+        statusCategory: vehicle.currentStatusCategory,
         locationLabel: vehicle.location.label,
         lastUpdatedAt: vehicle.lastUpdatedAt,
       },

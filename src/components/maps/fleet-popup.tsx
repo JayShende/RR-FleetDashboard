@@ -49,7 +49,7 @@ export function FleetPopup({ vehicle, onClose }: FleetPopupProps) {
 
       <dl className="grid gap-2">
         <DetailRow
-          label={FLEETX_FIELD_METADATA.status.label}
+          label={FLEETX_FIELD_METADATA.currentStatus.label}
           value={vehicle.rawStatus || "Unavailable"}
         />
         <DetailRow

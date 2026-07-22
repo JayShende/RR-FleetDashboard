@@ -185,7 +185,8 @@ interface LatestTripDetailsSectionProps {
 }
 
 function LatestTripDetailsSection({ latestTrip }: LatestTripDetailsSectionProps) {
-  const { trip, routes, isLoading, isValidating, error, refresh } = latestTrip;
+  const { trip, routes, liveData, isLoading, isValidating, error, refresh } =
+    latestTrip;
 
   if (isLoading) {
     return (
@@ -250,7 +251,7 @@ function LatestTripDetailsSection({ latestTrip }: LatestTripDetailsSectionProps)
       </div>
       <TripSummary trip={trip} />
       <TripMetrics trip={trip} />
-      <RouteTimeline routes={routes} />
+      <RouteTimeline routes={routes} liveData={liveData} />
     </div>
   );
 }

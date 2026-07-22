@@ -137,24 +137,29 @@ export const fleetColumns: ColumnDef<FleetVehicleViewModel>[] = [
   },
   {
     id: "status",
-    accessorFn: (row) => row.statusCategory,
+    accessorFn: (row) => row.currentStatusCategory,
     header: ({ column }) => (
-      <SortableHeader label={FLEETX_FIELD_METADATA.status.label} column={column} />
+      <SortableHeader
+        label={FLEETX_FIELD_METADATA.currentStatus.label}
+        column={column}
+      />
     ),
     cell: ({ row }) => {
-      const { statusCategory, rawStatus } = row.original;
+      const { currentStatusCategory, rawCurrentStatus } = row.original;
 
       return (
         <div className="space-y-1">
-          <StatusBadge statusCategory={statusCategory} />
+          <StatusBadge statusCategory={currentStatusCategory} />
           <p className="max-w-40 truncate text-xs text-muted-foreground">
-            {rawStatus.trim() || UNAVAILABLE_METRIC_LABEL}
+            {rawCurrentStatus.trim() || UNAVAILABLE_METRIC_LABEL}
           </p>
         </div>
       );
     },
     sortingFn: (rowA, rowB) =>
-      rowA.original.statusCategory.localeCompare(rowB.original.statusCategory),
+      rowA.original.currentStatusCategory.localeCompare(
+        rowB.original.currentStatusCategory,
+      ),
   },
   {
     accessorKey: "speed",

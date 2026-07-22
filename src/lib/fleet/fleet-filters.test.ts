@@ -96,21 +96,21 @@ describe("fleet explorer filters", () => {
       createVehicle({
         vehicleId: 1,
         vehicleNumber: "MH12AB1234",
-        statusCategory: "RUNNING",
+        currentStatusCategory: "RUNNING",
         lastUpdatedAt: "2026-07-21T10:00:00.000Z",
       }),
       createVehicle({
         vehicleId: 2,
         vehicleNumber: "MH12CD5678",
         vehicleName: "Beta Truck",
-        statusCategory: "PARKED",
+        currentStatusCategory: "PARKED",
         lastUpdatedAt: "2026-07-21T08:00:00.000Z",
       }),
       createVehicle({
         vehicleId: 3,
         vehicleNumber: "MH12EF9012",
         vehicleName: "Gamma Truck",
-        statusCategory: "RUNNING",
+        currentStatusCategory: "RUNNING",
         lastUpdatedAt: null,
       }),
     ];

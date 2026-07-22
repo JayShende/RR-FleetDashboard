@@ -32,11 +32,13 @@ export const FLEET_EXPORT_COLUMNS: readonly FleetExportColumn[] = [
   },
   {
     header: "Normalized status",
-    getValue: (vehicle) => formatStatusCategory(vehicle.statusCategory),
+    getValue: (vehicle) =>
+      formatStatusCategory(vehicle.currentStatusCategory),
   },
   {
-    header: FLEETX_FIELD_METADATA.status.label,
-    getValue: (vehicle) => vehicle.rawStatus.trim() || "Unavailable",
+    header: FLEETX_FIELD_METADATA.currentStatus.label,
+    getValue: (vehicle) =>
+      vehicle.rawCurrentStatus.trim() || "Unavailable",
   },
   {
     header: FLEETX_FIELD_METADATA.speed.label,

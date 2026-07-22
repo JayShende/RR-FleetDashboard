@@ -3,6 +3,7 @@
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
+import { RouteSpeedChart } from "@/components/fleet/route-speed-chart";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
   Card,
@@ -18,7 +19,10 @@ import {
 import { UNAVAILABLE_METRIC_LABEL } from "@/lib/display/metrics";
 import { formatCoordinatePair } from "@/lib/fleet/display";
 import { FLEETX_FIELD_METADATA } from "@/lib/fleetx/field-metadata";
-import type { RoutePointViewModel } from "@/lib/fleetx/view-models";
+import type {
+  FleetVehicleViewModel,
+  RoutePointViewModel,
+} from "@/lib/fleetx/view-models";
 import { getRoutePointReportedTime } from "@/lib/trips/route-timeline-display";
 import { getRoutePointKey } from "@/lib/trips/route-point-key";
 import {
@@ -30,16 +34,21 @@ import {
 
 interface RouteTimelineProps {
   routes: RoutePointViewModel[];
+  liveData: FleetVehicleViewModel | undefined;
 }
 
 interface RouteTimelineRowProps {
   index: number;
   point: RoutePointViewModel;
+  rawCurrentStatus: string;
+  currentStatusCategory: FleetVehicleViewModel["currentStatusCategory"];
 }
 
 const RouteTimelineRow = memo(function RouteTimelineRow({
   index,
   point,
+  rawCurrentStatus,
+  currentStatusCategory,
 }: RouteTimelineRowProps) {
   const reportedTime = getRoutePointReportedTime(point);
 
@@ -60,9 +69,9 @@ const RouteTimelineRow = memo(function RouteTimelineRow({
       </td>
       <td className="px-3 py-2 align-middle">
         <div className="flex min-w-0 flex-col gap-1">
-          <StatusBadge statusCategory={point.statusCategory} />
+          <StatusBadge statusCategory={currentStatusCategory} />
           <span className="truncate text-xs text-muted-foreground">
-            {point.rawStatus.trim() || UNAVAILABLE_METRIC_LABEL}
+            {rawCurrentStatus.trim() || UNAVAILABLE_METRIC_LABEL}
           </span>
         </div>
       </td>
@@ -73,9 +82,11 @@ const RouteTimelineRow = memo(function RouteTimelineRow({
   );
 });
 
-export function RouteTimeline({ routes }: RouteTimelineProps) {
+export function RouteTimeline({ routes, liveData }: RouteTimelineProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
+  const rawCurrentStatus = liveData?.rawCurrentStatus ?? "";
+  const currentStatusCategory = liveData?.currentStatusCategory ?? "UNKNOWN";
 
   const handleScroll = useCallback(() => {
     const viewport = viewportRef.current;
@@ -115,9 +126,8 @@ export function RouteTimeline({ routes }: RouteTimelineProps) {
       <CardHeader>
         <CardTitle>Route timeline</CardTitle>
         <CardDescription>
-          Ordered Fleetx route points with reported time, speed, status, and
-          coordinates. Status values are shown as reported without inferring trip
-          completion.
+          Ordered Fleetx route points with reported time, speed, current status
+          from live data, and coordinates.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -132,7 +142,9 @@ export function RouteTimeline({ routes }: RouteTimelineProps) {
             description="No route points are available for this latest trip yet. Trip summary and live location are preserved when present."
           />
         ) : (
-          <div className="overflow-hidden rounded-md border">
+          <div className="space-y-4">
+            <RouteSpeedChart routes={routes} />
+            <div className="overflow-hidden rounded-md border">
             <table className="w-full min-w-[44rem] table-fixed caption-bottom text-sm">
               <thead className="border-b bg-background [&_tr]:border-b">
                 <tr>
@@ -146,7 +158,7 @@ export function RouteTimeline({ routes }: RouteTimelineProps) {
                     {FLEETX_FIELD_METADATA.speed.label}
                   </th>
                   <th className="h-10 px-3 text-left align-middle font-medium whitespace-nowrap">
-                    {FLEETX_FIELD_METADATA.status.label}
+                    {FLEETX_FIELD_METADATA.currentStatus.label}
                   </th>
                   <th className="h-10 w-48 px-3 text-left align-middle font-medium whitespace-nowrap">
                     Coordinates
@@ -181,12 +193,15 @@ export function RouteTimeline({ routes }: RouteTimelineProps) {
                           key={getRoutePointKey(point)}
                           index={index}
                           point={point}
+                          rawCurrentStatus={rawCurrentStatus}
+                          currentStatusCategory={currentStatusCategory}
                         />
                       );
                     })}
                   </tbody>
                 </table>
               </div>
+            </div>
             </div>
           </div>
         )}
