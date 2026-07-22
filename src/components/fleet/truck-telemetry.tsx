@@ -5,6 +5,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { EmptyState } from "@/components/shared/empty-state";
+import { StaleDataBadge } from "@/components/shared/stale-data-badge";
 import { TruckDetailField } from "@/components/fleet/truck-detail-field";
 import {
   formatFleetCount,
@@ -33,14 +35,22 @@ interface TruckTelemetryProps {
 
 export function TruckTelemetry({ vehicle }: TruckTelemetryProps) {
   const engineOnDuration = formatReportedDuration(vehicle.durationEngineOn);
+  const addressMissing = !vehicle.location.address;
+  const hasCoordinates =
+    vehicle.location.latitude !== null && vehicle.location.longitude !== null;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Live telemetry</CardTitle>
-        <CardDescription>
-          Current operational readings reported by Fleetx.
-        </CardDescription>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1.5">
+            <CardTitle>Live telemetry</CardTitle>
+            <CardDescription>
+              Current operational readings reported by Fleetx.
+            </CardDescription>
+          </div>
+          <StaleDataBadge lastUpdatedAt={vehicle.lastUpdatedAt} />
+        </div>
       </CardHeader>
       <CardContent>
         <dl className="space-y-3">
@@ -76,6 +86,17 @@ export function TruckTelemetry({ vehicle }: TruckTelemetryProps) {
               FLEETX_FIELD_METADATA.address,
             )}
           />
+          {addressMissing ? (
+            <EmptyState
+              compact
+              title="Address unavailable"
+              description={
+                hasCoordinates
+                  ? "Showing coordinates because Fleetx did not provide an address."
+                  : "Fleetx did not provide an address or usable coordinates."
+              }
+            />
+          ) : null}
           <TruckDetailField
             label="Coordinates"
             value={formatCoordinatePair(

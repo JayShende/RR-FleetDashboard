@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 
+import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -144,9 +145,10 @@ export function RouteTimeline({ routes }: RouteTimelineProps) {
         </p>
 
         {routes.length === 0 ? (
-          <p className="rounded-md border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-            No route points are available for this latest trip yet.
-          </p>
+          <EmptyState
+            title="No route points yet"
+            description="No route points are available for this latest trip yet. Trip summary and live location are preserved when present."
+          />
         ) : (
           <div className="overflow-hidden rounded-md border">
             <table className="w-full min-w-[44rem] table-fixed caption-bottom text-sm">

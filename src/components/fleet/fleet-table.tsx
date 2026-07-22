@@ -10,7 +10,7 @@ import {
   useReactTable,
   type SortingState,
 } from "@tanstack/react-table";
-import { AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import {
   DEFAULT_FLEET_TABLE_PAGE_SIZE,
@@ -19,7 +19,8 @@ import {
 } from "@/components/fleet/fleet-columns";
 import { FleetExportButton } from "@/components/fleet/export-button";
 import { FleetFilters } from "@/components/fleet/fleet-filters";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ApiError } from "@/components/shared/api-error";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -75,7 +76,7 @@ export function FleetTable() {
   const [sorting, setSorting] = useState<SortingState>([
     { id: "vehicleNumber", desc: false },
   ]);
-  const { data, error, isLoading } = useFleetSnapshot();
+  const { data, error, isLoading, mutate } = useFleetSnapshot();
 
   useEffect(() => {
     setHasMounted(true);
@@ -134,15 +135,14 @@ export function FleetTable() {
         />
 
         {hasMounted && error ? (
-          <Alert variant="destructive">
-            <AlertCircle />
-            <AlertTitle>Fleet data unavailable</AlertTitle>
-            <AlertDescription>
-              {error instanceof Error
-                ? error.message
-                : "The fleet explorer could not be loaded."}
-            </AlertDescription>
-          </Alert>
+          <ApiError
+            error={error}
+            title="Fleet data unavailable"
+            fallbackDescription="The fleet explorer could not be loaded."
+            onRetry={() => {
+              void mutate();
+            }}
+          />
         ) : null}
 
         {showInitialLoading ? (
@@ -201,11 +201,16 @@ export function FleetTable() {
                     })
                   ) : (
                     <TableRow>
-                      <TableCell
-                        colSpan={fleetColumns.length}
-                        className="h-24 text-center text-muted-foreground"
-                      >
-                        No vehicles match the current filters.
+                      <TableCell colSpan={fleetColumns.length} className="p-0">
+                        <EmptyState
+                          className="rounded-none border-0 py-8"
+                          title="No matching vehicles"
+                          description={
+                            vehicles.length === 0
+                              ? "No trucks are present in the current fleet snapshot."
+                              : "No vehicles match the current filters."
+                          }
+                        />
                       </TableCell>
                     </TableRow>
                   )}

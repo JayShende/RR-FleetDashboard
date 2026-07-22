@@ -1116,7 +1116,7 @@ Update each item only after its acceptance criteria pass.
 - [x] Module 19 — Latest-trip and live-location map
 - [x] Module 20 — Latest-trip summary and route timeline
 - [x] Module 21 — Polling and freshness
-- [ ] Module 22 — Error, empty, and privacy states
+- [x] Module 22 — Error, empty, and privacy states
 - [ ] Module 23 — Desktop/tablet responsiveness and accessibility
 - [ ] Module 24 — Unit test foundation and coverage
 - [ ] Module 25 — Fleetx integration tests

@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { AlertCircle, ArrowLeft, LoaderCircle, MapPin } from "lucide-react";
+import { ArrowLeft, LoaderCircle, MapPin, Route } from "lucide-react";
 
 import { RouteTimeline } from "@/components/fleet/route-timeline";
 import { TripMetrics } from "@/components/fleet/trip-metrics";
@@ -14,7 +14,8 @@ import { TruckHeader } from "@/components/fleet/truck-header";
 import { TruckIdentity } from "@/components/fleet/truck-identity";
 import { TruckTelemetry } from "@/components/fleet/truck-telemetry";
 import { TripMapLegend } from "@/components/maps/trip-map";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ApiError } from "@/components/shared/api-error";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -26,6 +27,7 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLatestTrip, type UseLatestTripResult } from "@/hooks/use-latest-trip";
+import { APPLICATION_ERROR_CODES } from "@/lib/api/client-error";
 import {
   buildVehicleRefreshApiPath,
   fetchFocusedVehicle,
@@ -71,17 +73,13 @@ function TripMapViewportSkeleton() {
 
 function TripMapUnavailable({ reason }: { reason: string }) {
   return (
-    <div
-      className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center"
-      style={{ minHeight: TRIP_MAP_VIEWPORT_HEIGHT_PX }}
-    >
-      <div className="flex size-12 items-center justify-center rounded-full bg-muted">
-        <MapPin aria-hidden="true" className="size-5 text-muted-foreground" />
-      </div>
-      <div className="max-w-md space-y-2">
-        <p className="font-medium">Latest-trip map unavailable</p>
-        <p className="text-sm text-muted-foreground">{reason}</p>
-      </div>
+    <div style={{ minHeight: TRIP_MAP_VIEWPORT_HEIGHT_PX }}>
+      <EmptyState
+        className="h-full rounded-none border-0"
+        icon={<MapPin aria-hidden="true" className="size-5 text-muted-foreground" />}
+        title="Latest-trip map unavailable"
+        description={reason}
+      />
     </div>
   );
 }
@@ -98,6 +96,7 @@ function LatestTripMapSection({ latestTrip }: LatestTripMapSectionProps) {
     isLoading,
     isValidating,
     error,
+    refresh,
   } = latestTrip;
   const [mapError, setMapError] = useState<string | null>(null);
   const accessToken = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim();
@@ -138,15 +137,17 @@ function LatestTripMapSection({ latestTrip }: LatestTripMapSectionProps) {
           <TripMapUnavailable reason={mapError} />
         ) : isLoading ? (
           <TripMapViewportSkeleton />
-        ) : error?.code === "NO_LATEST_DATA" ? (
+        ) : error?.code === APPLICATION_ERROR_CODES.noLatestData ? (
           <TripMapUnavailable reason="Fleetx has no latest trip data for this truck right now." />
         ) : error ? (
           <div className="border-b px-4 py-3">
-            <Alert variant="destructive">
-              <AlertCircle />
-              <AlertTitle>Latest-trip map unavailable</AlertTitle>
-              <AlertDescription>{error.message}</AlertDescription>
-            </Alert>
+            <ApiError
+              error={error}
+              title="Latest-trip map unavailable"
+              onRetry={() => {
+                void refresh();
+              }}
+            />
           </div>
         ) : !canRenderMap ? (
           <TripMapUnavailable reason="No valid coordinates are available for the latest trip or current live location." />
@@ -179,29 +180,12 @@ function LatestTripMapSection({ latestTrip }: LatestTripMapSectionProps) {
   );
 }
 
-function LatestTripUnavailable({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <Card className="max-w-3xl">
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-    </Card>
-  );
-}
-
 interface LatestTripDetailsSectionProps {
   latestTrip: UseLatestTripResult;
 }
 
 function LatestTripDetailsSection({ latestTrip }: LatestTripDetailsSectionProps) {
-  const { trip, routes, isLoading, isValidating, error } = latestTrip;
+  const { trip, routes, isLoading, isValidating, error, refresh } = latestTrip;
 
   if (isLoading) {
     return (
@@ -213,22 +197,27 @@ function LatestTripDetailsSection({ latestTrip }: LatestTripDetailsSectionProps)
     );
   }
 
-  if (error?.code === "NO_LATEST_DATA") {
+  if (error?.code === APPLICATION_ERROR_CODES.noLatestData) {
     return (
-      <LatestTripUnavailable
+      <EmptyState
+        className="max-w-3xl"
+        icon={<Route aria-hidden="true" className="size-5 text-muted-foreground" />}
         title="Latest trip unavailable"
         description="Fleetx has no latest trip data for this truck right now."
       />
     );
   }
 
-  if (error) {
+  if (error && !trip) {
     return (
-      <Alert variant="destructive">
-        <AlertCircle />
-        <AlertTitle>Latest trip details unavailable</AlertTitle>
-        <AlertDescription>{error.message}</AlertDescription>
-      </Alert>
+      <ApiError
+        className="max-w-3xl"
+        error={error}
+        title="Latest trip details unavailable"
+        onRetry={() => {
+          void refresh();
+        }}
+      />
     );
   }
 
@@ -238,6 +227,15 @@ function LatestTripDetailsSection({ latestTrip }: LatestTripDetailsSectionProps)
 
   return (
     <div className="grid max-w-3xl gap-4">
+      {error ? (
+        <ApiError
+          error={error}
+          title="Latest trip refresh failed"
+          onRetry={() => {
+            void refresh();
+          }}
+        />
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           Reported Fleetx summary and route-point timeline for the current latest
@@ -259,20 +257,16 @@ function LatestTripDetailsSection({ latestTrip }: LatestTripDetailsSectionProps)
 
 function TruckNotInSnapshot() {
   return (
-    <Card className="max-w-xl">
-      <CardHeader>
-        <CardTitle>Truck not found</CardTitle>
-        <CardDescription>
-          This truck is no longer present in the current Rahul Roadways fleet
-          snapshot. The link may be stale.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <EmptyState
+      className="max-w-xl border bg-card"
+      title="Truck not found"
+      description="This truck is no longer present in the current Rahul Roadways fleet snapshot. The link may be stale."
+      action={
         <Link href="/fleet" className={buttonVariants({ variant: "default" })}>
           Back to fleet explorer
         </Link>
-      </CardContent>
-    </Card>
+      }
+    />
   );
 }
 
@@ -290,6 +284,7 @@ export function TruckDetailClient({ vehicleId }: TruckDetailClientProps) {
     data: snapshot,
     error: snapshotError,
     isLoading: isSnapshotLoading,
+    mutate: mutateSnapshot,
   } = useFleetSnapshot();
 
   const selection = useMemo(
@@ -308,6 +303,7 @@ export function TruckDetailClient({ vehicleId }: TruckDetailClientProps) {
     error: focusedError,
     isLoading: isFocusedLoading,
     isValidating: isFocusedValidating,
+    mutate: mutateFocused,
   } = useSWR(
     refreshApiPath,
     () => fetchFocusedVehicle(snapshotVehicle!.vehicleNumber),
@@ -351,27 +347,25 @@ export function TruckDetailClient({ vehicleId }: TruckDetailClientProps) {
       </div>
 
       {hasMounted && snapshotError ? (
-        <Alert variant="destructive">
-          <AlertCircle />
-          <AlertTitle>Fleet snapshot unavailable</AlertTitle>
-          <AlertDescription>
-            {snapshotError instanceof Error
-              ? snapshotError.message
-              : "The fleet snapshot could not be loaded."}
-          </AlertDescription>
-        </Alert>
+        <ApiError
+          error={snapshotError}
+          title="Fleet snapshot unavailable"
+          fallbackDescription="The fleet snapshot could not be loaded."
+          onRetry={() => {
+            void mutateSnapshot();
+          }}
+        />
       ) : null}
 
       {hasMounted && focusedError ? (
-        <Alert variant="destructive">
-          <AlertCircle />
-          <AlertTitle>Focused truck refresh failed</AlertTitle>
-          <AlertDescription>
-            {focusedError instanceof Error
-              ? focusedError.message
-              : "The selected truck could not be refreshed."}
-          </AlertDescription>
-        </Alert>
+        <ApiError
+          error={focusedError}
+          title="Focused truck refresh failed"
+          fallbackDescription="The selected truck could not be refreshed."
+          onRetry={() => {
+            void mutateFocused();
+          }}
+        />
       ) : null}
 
       {showInitialLoading ? (
