@@ -16,6 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FleetStatusLegend } from "@/components/maps/fleet-status-legend";
 import { isMappableVehicle } from "@/lib/maps/fleet-geojson";
 import { FLEET_MAP_VIEWPORT_HEIGHT_PX } from "@/lib/maps/constants";
 import { useFleetSnapshot } from "@/lib/swr/use-fleet-snapshot";
@@ -140,7 +141,11 @@ export function MapShell({ isLoading = false }: MapShellProps) {
               </AlertDescription>
             </Alert>
           </div>
-        ) : null}
+        ) : (
+          <div className="border-t px-4 py-3">
+            <FleetStatusLegend />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

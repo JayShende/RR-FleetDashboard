@@ -1117,7 +1117,7 @@ Update each item only after its acceptance criteria pass.
 - [x] Module 20 — Latest-trip summary and route timeline
 - [x] Module 21 — Polling and freshness
 - [x] Module 22 — Error, empty, and privacy states
-- [ ] Module 23 — Desktop/tablet responsiveness and accessibility
+- [x] Module 23 — Desktop/tablet responsiveness and accessibility
 - [ ] Module 24 — Unit test foundation and coverage
 - [ ] Module 25 — Fleetx integration tests
 - [ ] Module 26 — End-to-end workflows

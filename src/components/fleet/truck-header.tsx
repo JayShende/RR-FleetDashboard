@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import {
   Card,
   CardDescription,
@@ -7,9 +7,7 @@ import {
 } from "@/components/ui/card";
 import { formatTextField } from "@/lib/fleet/display";
 import { FLEETX_FIELD_METADATA } from "@/lib/fleetx/field-metadata";
-import { formatStatusCategory } from "@/lib/display/telemetry";
 import type { FleetVehicleViewModel } from "@/lib/fleetx/view-models";
-import { getStatusMarkerColor } from "@/lib/maps/status-colors";
 import { UNAVAILABLE_METRIC_LABEL } from "@/lib/display/metrics";
 
 interface TruckHeaderProps {
@@ -31,23 +29,7 @@ export function TruckHeader({ vehicle }: TruckHeaderProps) {
               {formatTextField(vehicle.vehicleName)}
             </CardDescription>
           </div>
-          <Badge
-            variant="outline"
-            className="gap-1.5"
-            style={{
-              borderColor: getStatusMarkerColor(currentStatusCategory),
-              color: getStatusMarkerColor(currentStatusCategory),
-            }}
-          >
-            <span
-              aria-hidden="true"
-              className="size-2 rounded-full"
-              style={{
-                backgroundColor: getStatusMarkerColor(currentStatusCategory),
-              }}
-            />
-            {formatStatusCategory(currentStatusCategory)}
-          </Badge>
+          <StatusBadge statusCategory={currentStatusCategory} />
         </div>
         <p className="text-sm text-muted-foreground">
           <span className="font-medium text-foreground">

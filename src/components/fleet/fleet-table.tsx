@@ -149,7 +149,7 @@ export function FleetTable() {
           <FleetTableSkeleton />
         ) : (
           <>
-            <div className="rounded-lg border">
+            <div className="min-w-0 overflow-x-auto rounded-lg border">
               <Table>
                 <TableHeader>
                   {table.getHeaderGroups().map((headerGroup) => (

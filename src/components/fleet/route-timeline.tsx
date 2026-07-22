@@ -3,7 +3,7 @@
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import {
   Card,
   CardContent,
@@ -13,14 +13,12 @@ import {
 } from "@/components/ui/card";
 import {
   formatReportedSpeed,
-  formatStatusCategory,
   formatTelemetryTimestamp,
 } from "@/lib/display/telemetry";
 import { UNAVAILABLE_METRIC_LABEL } from "@/lib/display/metrics";
 import { formatCoordinatePair } from "@/lib/fleet/display";
 import { FLEETX_FIELD_METADATA } from "@/lib/fleetx/field-metadata";
 import type { RoutePointViewModel } from "@/lib/fleetx/view-models";
-import { getStatusMarkerColor } from "@/lib/maps/status-colors";
 import { getRoutePointReportedTime } from "@/lib/trips/route-timeline-display";
 import { getRoutePointKey } from "@/lib/trips/route-point-key";
 import {
@@ -62,23 +60,7 @@ const RouteTimelineRow = memo(function RouteTimelineRow({
       </td>
       <td className="px-3 py-2 align-middle">
         <div className="flex min-w-0 flex-col gap-1">
-          <Badge
-            variant="outline"
-            className="w-fit gap-1.5"
-            style={{
-              borderColor: getStatusMarkerColor(point.statusCategory),
-              color: getStatusMarkerColor(point.statusCategory),
-            }}
-          >
-            <span
-              aria-hidden="true"
-              className="size-2 rounded-full"
-              style={{
-                backgroundColor: getStatusMarkerColor(point.statusCategory),
-              }}
-            />
-            {formatStatusCategory(point.statusCategory)}
-          </Badge>
+          <StatusBadge statusCategory={point.statusCategory} />
           <span className="truncate text-xs text-muted-foreground">
             {point.rawStatus.trim() || UNAVAILABLE_METRIC_LABEL}
           </span>

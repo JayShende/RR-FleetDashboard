@@ -3,7 +3,7 @@
 import type { ColumnDef, HeaderContext } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   formatFleetCount,
@@ -12,13 +12,11 @@ import {
 } from "@/lib/display/metrics";
 import {
   formatReportedSpeed,
-  formatStatusCategory,
   formatTelemetryTimestamp,
 } from "@/lib/display/telemetry";
 import { formatDriverName, formatMakeModel } from "@/lib/fleet/display";
 import { FLEETX_FIELD_METADATA } from "@/lib/fleetx/field-metadata";
 import type { FleetVehicleViewModel } from "@/lib/fleetx/view-models";
-import { getStatusMarkerColor } from "@/lib/maps/status-colors";
 import { cn } from "@/lib/utils";
 
 function compareWithUnavailableLast(
@@ -148,23 +146,7 @@ export const fleetColumns: ColumnDef<FleetVehicleViewModel>[] = [
 
       return (
         <div className="space-y-1">
-          <Badge
-            variant="outline"
-            className="gap-1.5"
-            style={{
-              borderColor: getStatusMarkerColor(statusCategory),
-              color: getStatusMarkerColor(statusCategory),
-            }}
-          >
-            <span
-              aria-hidden="true"
-              className="size-2 rounded-full"
-              style={{
-                backgroundColor: getStatusMarkerColor(statusCategory),
-              }}
-            />
-            {formatStatusCategory(statusCategory)}
-          </Badge>
+          <StatusBadge statusCategory={statusCategory} />
           <p className="max-w-40 truncate text-xs text-muted-foreground">
             {rawStatus.trim() || UNAVAILABLE_METRIC_LABEL}
           </p>

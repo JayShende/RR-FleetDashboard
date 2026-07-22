@@ -63,7 +63,7 @@ export function AppHeader({ email }: { email: string }) {
         </h1>
       </div>
 
-      <div className="hidden min-w-0 max-w-sm md:block">
+      <div className="min-w-0 max-w-sm">
         <UserMenu email={email} compact />
       </div>
     </header>

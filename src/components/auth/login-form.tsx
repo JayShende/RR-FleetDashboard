@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { AlertCircle, LoaderCircle } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -29,6 +29,7 @@ function isLoginErrorCode(value: unknown): value is LoginErrorCode {
 }
 
 export function LoginForm() {
+  const errorId = useId();
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -86,7 +87,7 @@ export function LoginForm() {
       onSubmit={handleSubmit}
     >
       {errorMessage ? (
-        <Alert variant="destructive">
+        <Alert variant="destructive" id={errorId} aria-live="assertive">
           <AlertCircle aria-hidden="true" />
           <AlertTitle>Sign in failed</AlertTitle>
           <AlertDescription>{errorMessage}</AlertDescription>
@@ -103,6 +104,8 @@ export function LoginForm() {
           inputMode="email"
           required
           disabled={isPending}
+          aria-invalid={errorMessage ? true : undefined}
+          aria-describedby={errorMessage ? errorId : undefined}
         />
       </div>
 
@@ -115,6 +118,8 @@ export function LoginForm() {
           autoComplete="current-password"
           required
           disabled={isPending}
+          aria-invalid={errorMessage ? true : undefined}
+          aria-describedby={errorMessage ? errorId : undefined}
         />
       </div>
 
