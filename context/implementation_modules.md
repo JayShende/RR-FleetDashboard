@@ -1119,7 +1119,7 @@ Update each item only after its acceptance criteria pass.
 - [x] Module 22 — Error, empty, and privacy states
 - [x] Module 23 — Desktop/tablet responsiveness and accessibility
 - [x] Module 24 — Unit test foundation and coverage
-- [ ] Module 25 — Fleetx integration tests
+- [x] Module 25 — Fleetx integration tests
 - [ ] Module 26 — End-to-end workflows
 - [ ] Module 27 — Production readiness and handoff
 
