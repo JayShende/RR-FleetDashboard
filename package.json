@@ -7,9 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --conditions react-server --import tsx --test src/lib/**/*.test.ts && vitest run",
-    "test:watch": "vitest",
-    "test:lib": "node --conditions react-server --import tsx --test src/lib/**/*.test.ts"
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "pnpm": {
     "onlyBuiltDependencies": ["esbuild"]

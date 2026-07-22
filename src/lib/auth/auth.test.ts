@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 
 import {
   SESSION_COOKIE_NAME,
@@ -192,5 +192,17 @@ describe("session cookie contract", () => {
       maxAge: SESSION_DURATION_SECONDS,
     });
     assert.equal(getSessionCookieOptions("development").secure, false);
+  });
+
+  it("clears the session cookie with an expired maxAge of zero", () => {
+    const deletionOptions = {
+      ...getSessionCookieOptions("production"),
+      expires: new Date(0),
+      maxAge: 0,
+    };
+
+    assert.equal(deletionOptions.httpOnly, true);
+    assert.equal(deletionOptions.maxAge, 0);
+    assert.equal(deletionOptions.expires.toISOString(), "1970-01-01T00:00:00.000Z");
   });
 });

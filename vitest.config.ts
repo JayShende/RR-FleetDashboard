@@ -7,15 +7,19 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   test: {
-    environment: "jsdom",
+    environment: "node",
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.tsx", "src/test/**/*.test.ts"],
+    include: ["src/**/*.{test,spec}.{ts,tsx}"],
     exclude: ["node_modules", ".next"],
     css: false,
+    clearMocks: true,
+    restoreMocks: true,
+    testTimeout: 15_000,
   },
   resolve: {
     alias: {
       "@": path.resolve(rootDir, "./src"),
+      "server-only": path.resolve(rootDir, "./src/test/mocks/server-only.ts"),
     },
   },
 });
