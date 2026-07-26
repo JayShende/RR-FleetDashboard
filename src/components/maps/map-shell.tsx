@@ -8,13 +8,6 @@ import { AlertCircle, MapPin } from "lucide-react";
 import "mapbox-gl/dist/mapbox-gl.css";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FleetStatusLegend } from "@/components/maps/fleet-status-legend";
 import { isMappableVehicle } from "@/lib/maps/fleet-geojson";
@@ -81,24 +74,24 @@ export function MapShell({ isLoading = false }: MapShellProps) {
     !accessToken || Boolean(mapError);
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="border-b">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <CardTitle>Live fleet map</CardTitle>
-            <CardDescription>
-              Clustered vehicle locations from the current Fleetx snapshot.
-            </CardDescription>
-          </div>
-          <Link
-            href="/fleet"
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            Open fleet explorer
-          </Link>
+    <section aria-labelledby="live-map-heading" className="overflow-hidden rounded-lg border bg-card">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3">
+        <div className="space-y-1">
+          <h2 id="live-map-heading" className="text-sm font-medium">
+            Live fleet map
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Clustered vehicle locations from the current Fleetx snapshot.
+          </p>
         </div>
-      </CardHeader>
-      <CardContent className="p-0">
+        <Link
+          href="/fleet"
+          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          Open fleet explorer
+        </Link>
+      </div>
+      <div>
         {!accessToken ? (
           <MapUnavailableFallback reason="The Mapbox access token is not configured for this deployment." />
         ) : mapError ? (
@@ -146,7 +139,7 @@ export function MapShell({ isLoading = false }: MapShellProps) {
             <FleetStatusLegend />
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

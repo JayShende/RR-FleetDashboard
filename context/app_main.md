@@ -14,9 +14,11 @@ The MVP must not claim to know a planned destination, destination ETA, remaining
 - Live fleet overview for roughly 338 trucks, refreshed every 60 seconds.
 - Selected-truck detail refreshed every 30 seconds using `timeAfter` for incremental route points.
 - Latest Fleetx trip summary and travelled route, with the current live location shown separately.
-- No planned destination, remaining distance, destination ETA, route deviation, alerts, or multi-month trip history.
+- Periodic local fleet history capture for RUNNING and IDLE trucks with valid GPS, stored as JSON array day files under `fleethistory/`.
+- Upload-based replay of captured fleet history day files using the existing route timeline, speed chart, and map components.
+- No planned destination, remaining distance, destination ETA, route deviation, alerts, or multi-month trip history from Fleetx APIs.
 - Authentication uses an 8-hour JWT session in an HttpOnly cookie, matched against one email and password configured in server-only environment variables.
-- The MVP has no database and does not persist Fleetx telemetry or trip routes.
+- The MVP has no database. Fleetx telemetry and latest-trip routes are not persisted in the app, except for optional local append-only fleet history day files captured by a host scheduler script.
 - Mapbox renders fleet markers, marker clustering, latest-trip start/end markers, the actual travelled polyline, and a separate current live-location marker.
 - Export the currently displayed fleet snapshot as CSV.
 
@@ -49,6 +51,13 @@ The MVP must not claim to know a planned destination, destination ETA, remaining
 - Route-point timeline containing API-reported time, speed, status, and coordinates.
 - Current live marker from `liveData`, displayed separately from the latest-trip endpoint.
 - Empty-route and no-latest-trip states.
+
+### Fleet history replay
+
+- Upload or paste one captured `.json` day file for a single vehicle.
+- Client-side parsing only; uploaded files are not sent to the server and the dashboard does not browse local `fleethistory/` storage.
+- Truck metadata header with registration, driver, last telemetry time, and snapshot count.
+- Reuses the route timeline, speed chart, and travelled-path map for replayed snapshots.
 
 ### Trip metrics
 
@@ -130,11 +139,12 @@ Route Handlers are dynamic and uncached by default in Next.js 16. Use an explici
 - `src/app/(dashboard)/dashboard/page.tsx`: operational overview.
 - `src/app/(dashboard)/fleet/page.tsx`: fleet explorer.
 - `src/app/(dashboard)/fleet/[vehicleId]/page.tsx`: truck and latest-trip detail.
+- `src/app/(dashboard)/fleet/history/page.tsx`: upload-based fleet history replay.
 - `src/app/api/fleet/`: protected Fleetx-facing Route Handlers.
 - `src/lib/auth/`: JWT creation, verification, cookie handling, credential matching, and protected-session helpers.
 - `src/lib/fleetx/`: Fleetx client, schemas, normalization, errors, and token handling.
 - `src/components/dashboard/`: KPI and overview components.
-- `src/components/fleet/`: fleet table, filters, truck detail, and trip metrics.
+- `src/components/fleet/`: fleet table, filters, truck detail, trip metrics, and history replay.
 - `src/components/maps/`: Mapbox fleet and route maps.
 There is no public signup or password-reset flow. The application matches login input against `ADMIN_EMAIL` and `ADMIN_PASSWORD` on the server and never exposes those values to client code.
 
@@ -150,6 +160,8 @@ Validate required environment variables at startup:
 - `ADMIN_PASSWORD`
 - `JWT_SECRET`
 - URL-restricted Mapbox public token
+- Optional `FLEET_HISTORY_ROOT` for the local append-only capture directory (defaults to `./fleethistory`)
+- Optional `FLEET_HISTORY_CAPTURE_ENABLED` and `FLEET_HISTORY_INTERVAL_MINUTES` for automatic in-process capture while the server runs (defaults to enabled every 5 minutes)
 
 Maintain a safe `.env.example` containing names and descriptions only. Never commit real credentials.
 
@@ -197,7 +209,7 @@ Run lint, type checking, automated tests, and a production Next.js build before 
 
 - Destination ETA and remaining distance cannot be calculated because the current API does not provide a planned destination.
 - `eLat` and `eLon` are the latest/end coordinates reported by Fleetx; they must not be presented as a planned destination.
-- Older trips can disappear when Fleetx changes which trip is “latest.” The MVP intentionally does not promise historical trip retention.
+- Older trips can disappear when Fleetx changes which trip is “latest.” The MVP does not promise Fleetx API historical trip retention, but optional local day-file capture can preserve periodic RUNNING and IDLE GPS snapshots for replay.
 - Fuel and distance units are not formally verified in the available API information.
 - The exact meanings of `trip.status` and `haltTrip` are unverified. Do not label trips active/completed solely from these fields.
 - Official rate limits, token lifetime, SLA, and recommended polling intervals remain unknown.

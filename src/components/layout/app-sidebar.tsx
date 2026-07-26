@@ -1,87 +1,137 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Truck } from "lucide-react";
+import { History, LayoutDashboard, Truck } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { UserMenu } from "@/components/layout/user-menu";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+  SidebarSeparator,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import {
   dashboardNavigation,
   isDashboardRouteActive,
 } from "@/lib/layout/navigation";
-
-import { UserMenu } from "./user-menu";
+import { cn } from "@/lib/utils";
 
 const navigationIcons = {
   "/dashboard": LayoutDashboard,
   "/fleet": Truck,
+  "/fleet/history": History,
 } as const;
 
-interface SidebarContentProps {
-  email: string;
-  onNavigate?: () => void;
-}
-
-export function SidebarContent({
-  email,
-  onNavigate,
-}: SidebarContentProps) {
-  const pathname = usePathname();
+function SidebarBrand() {
+  const { state, isMobile } = useSidebar();
+  const isCollapsed = !isMobile && state === "collapsed";
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border px-4">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-sidebar-primary text-sm font-bold text-sidebar-primary-foreground">
-          RR
-        </div>
-        <div className="min-w-0">
-          <p className="truncate font-semibold tracking-tight">Rahul Roadways</p>
-          <p className="text-xs text-muted-foreground">Fleet operations</p>
-        </div>
-      </div>
-
-      <nav aria-label="Dashboard navigation" className="flex-1 p-3">
-        <p className="px-3 pb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Operations
-        </p>
-        <ul className="space-y-1">
-          {dashboardNavigation.map((item) => {
-            const Icon = navigationIcons[item.href];
-            const active = isDashboardRouteActive(pathname, item.href);
-
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  onClick={onNavigate}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
-                    active
-                      ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                      : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                  )}
-                >
-                  <Icon aria-hidden="true" className="size-4" />
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-
-      <div className="shrink-0 border-t border-sidebar-border p-3">
-        <UserMenu email={email} />
-      </div>
-    </div>
+    <SidebarMenuButton
+      size="lg"
+      className={cn(
+        "gap-0 hover:bg-transparent active:bg-transparent",
+        isCollapsed
+          ? "!h-auto !w-full !p-0 justify-center group-data-[collapsible=icon]:!size-auto overflow-visible"
+          : "!h-auto min-h-0 w-full px-0 py-1",
+      )}
+      render={
+        <Link
+          href="/dashboard"
+          aria-label="Rahul Roadways home"
+          className={cn(
+            "flex items-center",
+            isCollapsed ? "h-8 w-full justify-center" : "w-full min-w-0",
+          )}
+        />
+      }
+    >
+      {isCollapsed ? (
+        <Image
+          src="/images/logo-small.png"
+          alt="Rahul Roadways"
+          width={32}
+          height={35}
+          priority
+          className="h-8 w-auto max-w-full shrink-0 object-contain"
+        />
+      ) : (
+        <Image
+          src="/images/header_logo.png"
+          alt="Rahul Roadways"
+          width={192}
+          height={29}
+          priority
+          className="h-auto w-full min-w-0 object-contain object-left"
+        />
+      )}
+    </SidebarMenuButton>
   );
 }
 
 export function AppSidebar({ email }: { email: string }) {
+  const pathname = usePathname();
+
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:block">
-      <SidebarContent email={email} />
-    </aside>
+    <Sidebar collapsible="icon" variant="sidebar">
+      <SidebarHeader className="px-3 py-2 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-2">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarBrand />
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+
+      <SidebarSeparator className="group-data-[collapsible=icon]:hidden" />
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Operations</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {dashboardNavigation.map((item) => {
+                const Icon = navigationIcons[item.href];
+                const active = isDashboardRouteActive(pathname, item.href);
+
+                return (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      isActive={active}
+                      tooltip={item.label}
+                      render={
+                        <Link
+                          href={item.href}
+                          aria-current={active ? "page" : undefined}
+                        />
+                      }
+                    >
+                      <Icon aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter>
+        <UserMenu email={email} variant="sidebar" />
+      </SidebarFooter>
+
+      <SidebarRail />
+    </Sidebar>
   );
 }

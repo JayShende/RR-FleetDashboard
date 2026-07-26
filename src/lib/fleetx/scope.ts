@@ -13,7 +13,7 @@ export const OUT_OF_SCOPE_REQUIREMENTS = [
   "remaining distance",
   "destination ETA",
   "route deviation",
-  "historical trip retention",
+  "fleetx api historical trip retention beyond latest trip",
   "multi-month trip reports",
   "derived average speed",
   "independently calculated route distance",
@@ -24,7 +24,7 @@ export const OUT_OF_SCOPE_REQUIREMENTS = [
   "geofences",
   "maintenance workflows",
   "driver scorecards",
-  "background telemetry collection",
+  "telemetry collection outside scheduled fleet history capture",
   "client-side Fleetx credentials or bearer tokens",
 ] as const;
 

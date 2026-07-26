@@ -1,36 +1,93 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rahul Roadways Fleet Operations Dashboard
 
-## Getting Started
+Secure Next.js dashboard for Rahul Roadways fleet operations, built on verified Fleetx live-fleet and latest-trip APIs.
 
-First, run the development server:
+## Getting started
+
+1. Copy `.env.example` to `.env.local` and fill in deployment-managed secrets.
+2. Install dependencies:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+3. Start the development server:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open [http://localhost:3000](http://localhost:3000) and sign in with the configured admin credentials.
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+- `pnpm dev` — start the Next.js development server
+- `pnpm build` — production build
+- `pnpm start` — run the production server
+- `pnpm lint` — ESLint
+- `pnpm test` — Vitest unit tests
+- `pnpm capture:fleet-history` — capture one fleet history tick to local JSON day files
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Fleet history capture
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The dashboard automatically captures RUNNING and IDLE truck snapshots while the Next.js server is running (`pnpm dev` or `pnpm start`). Each tick appends one JSON line per eligible truck to local day files:
 
-## Deploy on Vercel
+```text
+fleethistory/{year}/{MM}/{YYYY-MM-DD}/{vehicleNumber}.json
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Environment controls
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `FLEET_HISTORY_CAPTURE_ENABLED` | `true` | Set to `false` to turn off automatic capture |
+| `FLEET_HISTORY_INTERVAL_MINUTES` | `5` | Minutes between capture ticks |
+| `FLEET_HISTORY_ROOT` | `./fleethistory` | Output directory for JSON day files |
+
+When the server starts you should see:
+
+```text
+[fleet-history] scheduler started; interval=5 minute(s)
+```
+
+### Manual scripts
+
+- `pnpm capture:fleet-history` — run one capture tick and exit
+- `pnpm capture:fleet-history:watch` — run capture on the configured interval in a standalone process (optional alternative to the built-in scheduler)
+
+Each eligible truck is stored as a JSON array in its day file:
+
+```json
+[
+  {
+    "capturedAt": "2026-07-22T08:08:13.062Z",
+    "vehicleNumber": "MH04EY4947",
+    "latitude": 19.3306116,
+    "longitude": 73.0663383,
+    "speed": 19,
+    "statusCategory": "RUNNING"
+  }
+]
+```
+
+Captured files are gitignored.
+
+## Fleet history replay
+
+Open `/fleet/history` in the dashboard and upload one captured `.json` day file for a single vehicle. Parsing happens entirely in the browser; the server does not browse local `fleethistory/` storage.
+
+## Documentation
+
+- Product scope: [`context/app_main.md`](context/app_main.md)
+- Implementation modules: [`context/implementation_modules.md`](context/implementation_modules.md)
+- Fleetx API notes: [`context/api/fleetx-api.md`](context/api/fleetx-api.md)
+
+## Verification
+
+Before handoff, run:
+
+```bash
+pnpm lint
+pnpm test
+pnpm build
+```

@@ -1,10 +1,23 @@
 "use client";
 
 import type { ColumnDef, HeaderContext } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ExternalLink,
+  MoreHorizontal,
+} from "lucide-react";
 
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   formatFleetCount,
   isAvailableMetric,
@@ -14,7 +27,7 @@ import {
   formatReportedSpeed,
   formatTelemetryTimestamp,
 } from "@/lib/display/telemetry";
-import { formatDriverName, formatMakeModel } from "@/lib/fleet/display";
+import { formatDriverName, formatMakeModel, getTruckDetailHref } from "@/lib/fleet/display";
 import { FLEETX_FIELD_METADATA } from "@/lib/fleetx/field-metadata";
 import type { FleetVehicleViewModel } from "@/lib/fleetx/view-models";
 import { cn } from "@/lib/utils";
@@ -101,7 +114,34 @@ function SortableHeader({
   );
 }
 
-export const fleetColumns: ColumnDef<FleetVehicleViewModel>[] = [
+function FleetRowActions({ vehicle }: { vehicle: FleetVehicleViewModel }) {
+  const detailHref = getTruckDetailHref(vehicle.vehicleId);
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Actions for ${vehicle.vehicleNumber}`}
+            onClick={(event) => event.stopPropagation()}
+          />
+        }
+      >
+        <MoreHorizontal aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem render={<Link href={detailHref} />}>
+          <ExternalLink aria-hidden="true" />
+          View details
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export const fleetDataColumns: ColumnDef<FleetVehicleViewModel>[] = [
   {
     accessorKey: "vehicleNumber",
     header: ({ column }) => (
@@ -237,6 +277,45 @@ export const fleetColumns: ColumnDef<FleetVehicleViewModel>[] = [
   },
 ];
 
+export const fleetActionsColumn: ColumnDef<FleetVehicleViewModel> = {
+  id: "actions",
+  header: () => <span className="sr-only">Actions</span>,
+  cell: ({ row }) => <FleetRowActions vehicle={row.original} />,
+  enableSorting: false,
+  enableHiding: false,
+};
+
+export const fleetColumns: ColumnDef<FleetVehicleViewModel>[] = [
+  ...fleetDataColumns,
+  fleetActionsColumn,
+];
+
+export const FLEET_COLUMN_LABELS: Record<string, string> = {
+  vehicleNumber: FLEETX_FIELD_METADATA.vehicleNumber.label,
+  makeModel: "Make / model",
+  driverName: FLEETX_FIELD_METADATA.driverName.label,
+  status: FLEETX_FIELD_METADATA.currentStatus.label,
+  speed: FLEETX_FIELD_METADATA.speed.label,
+  location: FLEETX_FIELD_METADATA.address.label,
+  totalOdometer: FLEETX_FIELD_METADATA.totalOdometer.label,
+  totalFuelConsumption: FLEETX_FIELD_METADATA.totalFuelConsumption.label,
+  mileage: FLEETX_FIELD_METADATA.mileage.label,
+  lastUpdatedAt: FLEETX_FIELD_METADATA.lastUpdatedAt.label,
+};
+
 export const FLEET_TABLE_PAGE_SIZES = [10, 25, 50, 100] as const;
 
 export const DEFAULT_FLEET_TABLE_PAGE_SIZE = 25;
+
+export const DEFAULT_FLEET_COLUMN_VISIBILITY: Record<string, boolean> = {
+  vehicleNumber: true,
+  makeModel: true,
+  driverName: true,
+  status: true,
+  speed: true,
+  location: true,
+  totalOdometer: false,
+  totalFuelConsumption: false,
+  mileage: false,
+  lastUpdatedAt: true,
+};

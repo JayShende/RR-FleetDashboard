@@ -16,7 +16,8 @@ Supporting references:
 - Credentials: `ADMIN_EMAIL` and plaintext `ADMIN_PASSWORD`, available only on the server.
 - Session storage: signed JWT in an HttpOnly cookie; no local storage.
 - Database: none in the MVP.
-- Fleet data: Fleetx remains the source of truth; telemetry and trips are not persisted.
+- Fleet data: Fleetx remains the source of truth for live telemetry and latest trips.
+- Fleet history: append-only JSONL day files under local `fleethistory/` for RUNNING and IDLE trucks; not stored in a database.
 - Fleet refresh: every 60 seconds.
 - Selected truck/latest-trip refresh: every 30 seconds with incremental `timeAfter`.
 - Maps: Mapbox for fleet markers and latest-trip route visualization.
@@ -40,16 +41,21 @@ Supporting references:
 - A separate current live-location marker from `liveData`.
 - Fleetx-reported distance, fuel, mileage, duration, timestamps, odometer, and related values.
 - Missing-address, unknown-status, no-trip, inaccessible-vehicle, stale-data, timeout, and authentication-error states.
+- Periodic fleet history capture for RUNNING and IDLE trucks with valid GPS, written to local `fleethistory/` storage as append-only JSONL day files.
+- A standalone capture script invoked every 5 minutes by the host scheduler (for example Windows Task Scheduler).
+- An upload-based history visualizer that replays captured JSONL/JSON day files using the existing route timeline, speed chart, and map components.
 
 
 
 ### Do not implement
 
 - Planned destinations, planned routes, remaining distance, destination ETA, or route deviation.
-- Historical trip retention or multi-month reports.
+- Fleetx API historical trip retention or multi-month Fleetx trip reports.
 - Derived average speed, independently calculated route distance, or independently calculated fuel usage.
 - Active/completed labels inferred from `trip.status` or `haltTrip`.
-- Alerts, geofences, maintenance workflows, driver scorecards, or background telemetry collection.
+- Alerts, geofences, maintenance workflows, or driver scorecards.
+- Server-side browsing or download of `fleethistory/` from the dashboard UI.
+- Database, cloud blob, or multi-truck/multi-day batch history storage in this module.
 - Any client-side access to Fleetx credentials or bearer tokens.
 
 
@@ -104,6 +110,8 @@ flowchart TD
   M24 --> M25[Module25IntegrationTests]
   M25 --> M26[Module26E2ETests]
   M26 --> M27[Module27Release]
+  M08 --> M28[Module28FleetHistory]
+  M20 --> M28
 ```
 
 
@@ -1088,6 +1096,103 @@ interface DashboardSession {
 - No credentials are committed.
 - The delivered UI implements only the locked API-supported scope.
 
+---
+
+
+
+### Module 28 — Fleet history capture and visualizer
+
+**Goal:** Persist periodic GPS snapshots for RUNNING and IDLE trucks to local disk and provide an upload-based history visualizer in the dashboard.
+
+**Dependencies:** Modules 08, 09, 19, and 20.
+
+**Primary files:**
+
+- `src/lib/fleet-history/types.ts`
+- `src/lib/fleet-history/paths.ts`
+- `src/lib/fleet-history/capture.ts`
+- `src/lib/fleet-history/storage.ts`
+- `src/lib/fleet-history/parse-upload.ts`
+- `src/lib/fleet-history/to-route-points.ts`
+- `src/lib/fleet-history/to-trip-summary.ts`
+- `scripts/capture-fleet-history.ts`
+- `src/app/(dashboard)/fleet/history/page.tsx`
+- `src/components/fleet/history-visualizer-client.tsx`
+- `src/components/fleet/history-upload.tsx`
+- `src/lib/layout/navigation.ts`
+- `.env.example`
+- `.gitignore`
+- `context/app_main.md`
+- `src/lib/fleetx/scope.ts`
+
+**Storage layout:**
+
+```text
+fleethistory/
+  {year}/
+    {MM}/
+      {YYYY-MM-DD}/
+        {vehicleNumber}.jsonl
+```
+
+**Snapshot contract:**
+
+```ts
+interface FleetHistorySnapshot {
+  capturedAt: string;
+  vehicleId: number;
+  vehicleNumber: string;
+  latitude: number;
+  longitude: number;
+  speed: number;
+  rawStatus: string;
+  statusCategory: VehicleStatusCategory;
+  address: string | null;
+  driverName: string;
+  lastUpdatedAt: string | null;
+}
+```
+
+**Tasks:**
+
+- Update `app_main.md`, this file, and `src/lib/fleetx/scope.ts` so local fleet history capture and upload-based replay are in scope.
+- Implement capture logic that reuses `getFleetSnapshot()` and filters trucks where `currentStatusCategory` is `RUNNING` or `IDLE` and coordinates are valid.
+- Map each captured truck to `FleetHistorySnapshot`.
+- Resolve storage paths using IST calendar dates and optional `FLEET_HISTORY_ROOT` (default `./fleethistory`).
+- Sanitize `vehicleNumber` for filesystem safety before writing `{vehicleNumber}.jsonl`.
+- Append one compact JSON object plus newline per capture tick with `fs.appendFile`; create date directories as needed.
+- Return a per-run summary `{ captured, skipped, errors }` and log it from the script.
+- Add `scripts/capture-fleet-history.ts` that loads env from `.env.local`, runs one capture tick, and exits for host scheduler use every 5 minutes.
+- Add `pnpm capture:fleet-history` using `tsx`.
+- Implement upload parsing for `.jsonl` (primary) and `.json` array files with Zod validation and clear user-facing errors.
+- Adapt validated snapshots to sorted `RoutePointViewModel[]` and a minimal synthetic `LatestTripSummaryViewModel` for map start/end markers.
+- Add `/fleet/history` with sidebar navigation, client-side file upload only, truck metadata header, and reuse of `RouteTimeline` and `TripMap`.
+- Add `fleethistory/` to `.gitignore`.
+- Document Windows Task Scheduler setup in README or deployment notes:
+  - Program: `pnpm`
+  - Arguments: `capture:fleet-history`
+  - Start in: project root
+  - Trigger: every 5 minutes
+- Add unit tests for path resolution, filename sanitization, JSONL append, capture filter, upload parse, and route adapters without live Fleetx calls.
+
+**Acceptance criteria:**
+
+- `pnpm capture:fleet-history` creates or appends `fleethistory/{year}/{MM}/{YYYY-MM-DD}/{vehicleNumber}.jsonl` for each RUNNING or IDLE truck with valid GPS.
+- A second run on the same day appends a new line without corrupting prior data.
+- Trucks that are not RUNNING or IDLE produce no file for that day.
+- Uploading a day file on `/fleet/history` renders the timeline table, speed chart, and travelled map path.
+- Invalid uploads show a clear validation error; secrets never appear in UI or logs.
+- Live dashboard polling intervals remain unchanged (60s fleet / 30s latest trip).
+- Module progress tracker and related docs are updated; no new lint or TypeScript errors exist.
+
+**Verification:**
+
+- Unit tests for fleet-history utilities.
+- Manual verification of one capture run and one JSONL upload replay.
+- Manual verification of Task Scheduler documentation.
+
+---
+
 
 
 ## 6. Module progress tracker
@@ -1122,6 +1227,7 @@ Update each item only after its acceptance criteria pass.
 - [x] Module 25 — Fleetx integration tests
 - [ ] Module 26 — End-to-end workflows
 - [ ] Module 27 — Production readiness and handoff
+- [x] Module 28 — Fleet history capture and visualizer
 
 
 
@@ -1136,7 +1242,8 @@ Update each item only after its acceptance criteria pass.
 - [ ] Incremental route points are deduplicated and ordered.
 - [ ] Latest-trip end and current live location are visually distinct.
 - [ ] No planned destination, remaining distance, or ETA is shown.
-- [ ] No historical retention is implied.
+- [ ] Fleet history capture writes append-only JSONL day files for RUNNING and IDLE trucks only.
+- [ ] History visualizer replays uploaded JSONL/JSON day files without server-side filesystem browsing.
 - [ ] Only Fleetx-reported metrics are displayed.
 - [ ] Current fleet CSV export excludes sensitive fields.
 - [ ] Desktop and tablet workflows pass.

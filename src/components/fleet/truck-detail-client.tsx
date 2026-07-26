@@ -1,11 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import useSWR from "swr";
-import { ArrowLeft, LoaderCircle, MapPin, Route } from "lucide-react";
+import { LoaderCircle, MapPin, Route } from "lucide-react";
 
+import { usePageHeader } from "@/components/layout/page-header-context";
 import { RouteTimeline } from "@/components/fleet/route-timeline";
 import { TripMetrics } from "@/components/fleet/trip-metrics";
 import { TripSummary } from "@/components/fleet/trip-summary";
@@ -18,14 +24,8 @@ import { ApiError } from "@/components/shared/api-error";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLatestTrip, type UseLatestTripResult } from "@/hooks/use-latest-trip";
 import { APPLICATION_ERROR_CODES } from "@/lib/api/client-error";
 import {
@@ -35,10 +35,9 @@ import {
 } from "@/lib/fleet/selection";
 import type { FleetVehicleViewModel } from "@/lib/fleetx/view-models";
 import { hasTripMapContent, toTripMapGeoJson } from "@/lib/maps/trip-geojson";
-import {
-  TRIP_MAP_VIEWPORT_HEIGHT_PX,
-} from "@/lib/maps/constants";
+import { TRIP_MAP_VIEWPORT_HEIGHT_PX } from "@/lib/maps/constants";
 import { useFleetSnapshot } from "@/lib/swr/use-fleet-snapshot";
+import Link from "next/link";
 
 const TripMap = dynamic(
   () => import("@/components/maps/trip-map").then((module) => module.TripMap),
@@ -55,8 +54,8 @@ interface TruckDetailClientProps {
 function TruckDetailSkeleton() {
   return (
     <div className="space-y-4" aria-hidden="true">
-      <Skeleton className="h-8 w-64" />
-      <Skeleton className="h-32 w-full max-w-2xl" />
+      <Skeleton className="h-10 w-full max-w-md" />
+      <Skeleton className="h-48 w-full" />
     </div>
   );
 }
@@ -112,71 +111,67 @@ function LatestTripMapSection({ latestTrip }: LatestTripMapSectionProps) {
   const canRenderMap = hasTripMapContent(geoJson);
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="border-b">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <CardTitle>Latest-trip map</CardTitle>
-            <CardDescription>
-              Travelled path from Fleetx route points with separate start, latest
-              trip end, and current live location markers.
-            </CardDescription>
-          </div>
-          {isValidating ? (
-            <Badge variant="secondary" className="gap-1.5">
-              <LoaderCircle aria-hidden="true" className="animate-spin" />
-              Updating route
-            </Badge>
-          ) : null}
+    <div className="overflow-hidden rounded-lg border bg-card">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3">
+        <div className="space-y-1">
+          <h3 className="text-sm font-medium">Latest-trip map</h3>
+          <p className="text-sm text-muted-foreground">
+            Travelled path with start, trip end, and live location markers.
+          </p>
         </div>
-      </CardHeader>
-      <CardContent className="space-y-0 p-0">
-        {!accessToken ? (
-          <TripMapUnavailable reason="The Mapbox access token is not configured for this deployment." />
-        ) : mapError ? (
-          <TripMapUnavailable reason={mapError} />
-        ) : isLoading ? (
-          <TripMapViewportSkeleton />
-        ) : error?.code === APPLICATION_ERROR_CODES.noLatestData ? (
-          <TripMapUnavailable reason="Fleetx has no latest trip data for this truck right now." />
-        ) : error ? (
-          <div className="border-b px-4 py-3">
-            <ApiError
-              error={error}
-              title="Latest-trip map unavailable"
-              onRetry={() => {
-                void refresh();
-              }}
-            />
-          </div>
-        ) : !canRenderMap ? (
-          <TripMapUnavailable reason="No valid coordinates are available for the latest trip or current live location." />
-        ) : (
-          <div
-            className="relative w-full"
-            style={{ height: TRIP_MAP_VIEWPORT_HEIGHT_PX }}
-          >
-            <TripMap
-              trip={trip}
-              routes={routes}
-              liveData={liveData}
-              accessToken={accessToken}
-              fitBoundsKey={trip?.tripId}
-              onError={handleMapError}
-            />
-          </div>
-        )}
-
-        {!isLoading && !error && canRenderMap && accessToken && !mapError ? (
-          <div className="border-t px-4 py-3">
-            <TripMapLegend
-              routePointCount={geoJson.routePoints.features.length}
-              markerCount={geoJson.markers.features.length}
-            />
-          </div>
+        {isValidating ? (
+          <Badge variant="secondary" className="gap-1.5">
+            <LoaderCircle aria-hidden="true" className="animate-spin" />
+            Updating route
+          </Badge>
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+
+      {!accessToken ? (
+        <TripMapUnavailable reason="The Mapbox access token is not configured for this deployment." />
+      ) : mapError ? (
+        <TripMapUnavailable reason={mapError} />
+      ) : isLoading ? (
+        <TripMapViewportSkeleton />
+      ) : error?.code === APPLICATION_ERROR_CODES.noLatestData ? (
+        <TripMapUnavailable reason="Fleetx has no latest trip data for this truck right now." />
+      ) : error ? (
+        <div className="border-b px-4 py-3">
+          <ApiError
+            error={error}
+            title="Latest-trip map unavailable"
+            onRetry={() => {
+              void refresh();
+            }}
+          />
+        </div>
+      ) : !canRenderMap ? (
+        <TripMapUnavailable reason="No valid coordinates are available for the latest trip or current live location." />
+      ) : (
+        <div
+          className="relative w-full"
+          style={{ height: TRIP_MAP_VIEWPORT_HEIGHT_PX }}
+        >
+          <TripMap
+            trip={trip}
+            routes={routes}
+            liveData={liveData}
+            accessToken={accessToken}
+            fitBoundsKey={trip?.tripId}
+            onError={handleMapError}
+          />
+        </div>
+      )}
+
+      {!isLoading && !error && canRenderMap && accessToken && !mapError ? (
+        <div className="border-t px-4 py-3">
+          <TripMapLegend
+            routePointCount={geoJson.routePoints.features.length}
+            markerCount={geoJson.markers.features.length}
+          />
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -184,16 +179,14 @@ interface LatestTripDetailsSectionProps {
   latestTrip: UseLatestTripResult;
 }
 
-function LatestTripDetailsSection({ latestTrip }: LatestTripDetailsSectionProps) {
-  const { trip, routes, liveData, isLoading, isValidating, error, refresh } =
-    latestTrip;
+function LatestTripSummarySection({ latestTrip }: LatestTripDetailsSectionProps) {
+  const { trip, isLoading, isValidating, error, refresh } = latestTrip;
 
   if (isLoading) {
     return (
-      <div className="grid max-w-3xl gap-4" aria-hidden="true">
+      <div className="grid gap-4" aria-hidden="true">
         <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-72 w-full" />
-        <Skeleton className="h-96 w-full" />
+        <Skeleton className="h-48 w-full" />
       </div>
     );
   }
@@ -201,7 +194,6 @@ function LatestTripDetailsSection({ latestTrip }: LatestTripDetailsSectionProps)
   if (error?.code === APPLICATION_ERROR_CODES.noLatestData) {
     return (
       <EmptyState
-        className="max-w-3xl"
         icon={<Route aria-hidden="true" className="size-5 text-muted-foreground" />}
         title="Latest trip unavailable"
         description="Fleetx has no latest trip data for this truck right now."
@@ -212,7 +204,6 @@ function LatestTripDetailsSection({ latestTrip }: LatestTripDetailsSectionProps)
   if (error && !trip) {
     return (
       <ApiError
-        className="max-w-3xl"
         error={error}
         title="Latest trip details unavailable"
         onRetry={() => {
@@ -227,7 +218,7 @@ function LatestTripDetailsSection({ latestTrip }: LatestTripDetailsSectionProps)
   }
 
   return (
-    <div className="grid max-w-3xl gap-4">
+    <div className="grid gap-4">
       {error ? (
         <ApiError
           error={error}
@@ -237,23 +228,52 @@ function LatestTripDetailsSection({ latestTrip }: LatestTripDetailsSectionProps)
           }}
         />
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          Reported Fleetx summary and route-point timeline for the current latest
-          trip.
-        </p>
-        {isValidating ? (
-          <Badge variant="secondary" className="gap-1.5">
-            <LoaderCircle aria-hidden="true" className="animate-spin" />
-            Updating trip details
-          </Badge>
-        ) : null}
-      </div>
+      {isValidating ? (
+        <Badge variant="secondary" className="w-fit gap-1.5">
+          <LoaderCircle aria-hidden="true" className="animate-spin" />
+          Updating trip details
+        </Badge>
+      ) : null}
       <TripSummary trip={trip} />
       <TripMetrics trip={trip} />
-      <RouteTimeline routes={routes} liveData={liveData} />
     </div>
   );
+}
+
+function LatestTripTimelineSection({ latestTrip }: LatestTripDetailsSectionProps) {
+  const { trip, routes, isLoading, error, refresh } = latestTrip;
+
+  if (isLoading) {
+    return <Skeleton className="h-96 w-full" aria-hidden="true" />;
+  }
+
+  if (error?.code === APPLICATION_ERROR_CODES.noLatestData) {
+    return (
+      <EmptyState
+        icon={<Route aria-hidden="true" className="size-5 text-muted-foreground" />}
+        title="Route timeline unavailable"
+        description="Fleetx has no latest trip data for this truck right now."
+      />
+    );
+  }
+
+  if (error && !trip) {
+    return (
+      <ApiError
+        error={error}
+        title="Route timeline unavailable"
+        onRetry={() => {
+          void refresh();
+        }}
+      />
+    );
+  }
+
+  if (!trip) {
+    return null;
+  }
+
+  return <RouteTimeline routes={routes} />;
 }
 
 function TruckNotInSnapshot() {
@@ -281,6 +301,7 @@ function useHasMounted() {
 
 export function TruckDetailClient({ vehicleId }: TruckDetailClientProps) {
   const hasMounted = useHasMounted();
+  const { setPageHeader, clearPageHeader } = usePageHeader();
   const {
     data: snapshot,
     error: snapshotError,
@@ -324,28 +345,38 @@ export function TruckDetailClient({ vehicleId }: TruckDetailClientProps) {
     focusedVehicle ?? snapshotVehicle;
   const latestTrip = useLatestTrip(activeVehicle ? vehicleId : null);
 
+  useEffect(() => {
+    if (activeVehicle) {
+      setPageHeader({
+        title: activeVehicle.vehicleNumber,
+        breadcrumbs: [
+          { label: "Fleet", href: "/fleet" },
+          { label: activeVehicle.vehicleNumber },
+        ],
+      });
+    }
+
+    return () => {
+      clearPageHeader();
+    };
+  }, [activeVehicle, setPageHeader, clearPageHeader]);
+
   if (hasMounted && !isSnapshotLoading && selection.kind === "not-in-snapshot") {
     return (
-      <section aria-labelledby="truck-not-found-heading" className="min-w-0 space-y-4">
+      <section aria-label="Truck not found" className="min-w-0 space-y-4">
         <TruckNotInSnapshot />
       </section>
     );
   }
 
   return (
-    <section aria-labelledby="truck-detail-heading" className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/fleet" className={buttonVariants({ variant: "outline", size: "sm" })}>
-          <ArrowLeft aria-hidden="true" />
-          Fleet explorer
-        </Link>
-        {hasMounted && isFocusedValidating ? (
-          <Badge variant="secondary" className="gap-1.5">
-            <LoaderCircle aria-hidden="true" className="animate-spin" />
-            Refreshing truck data
-          </Badge>
-        ) : null}
-      </div>
+    <section aria-label="Truck detail" className="min-w-0 space-y-4">
+      {hasMounted && isFocusedValidating ? (
+        <Badge variant="secondary" className="w-fit gap-1.5">
+          <LoaderCircle aria-hidden="true" className="animate-spin" />
+          Refreshing truck data
+        </Badge>
+      ) : null}
 
       {hasMounted && snapshotError ? (
         <ApiError
@@ -372,16 +403,33 @@ export function TruckDetailClient({ vehicleId }: TruckDetailClientProps) {
       {showInitialLoading ? (
         <TruckDetailSkeleton />
       ) : activeVehicle ? (
-        <div className="grid gap-4">
-          <div className="grid max-w-3xl gap-4">
+        <Tabs defaultValue="overview" className="gap-4">
+          <TabsList variant="line">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="telemetry">Telemetry</TabsTrigger>
+            <TabsTrigger value="trip">Trip</TabsTrigger>
+            <TabsTrigger value="timeline">Timeline</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview" className="space-y-4">
             <TruckHeader vehicle={activeVehicle} />
             <TruckIdentity vehicle={activeVehicle} />
+          </TabsContent>
+
+          <TabsContent value="telemetry" className="space-y-4">
             <TruckTelemetry vehicle={activeVehicle} />
             <TruckDeviceAttributes attributes={activeVehicle.deviceAttributes} />
-          </div>
-          <LatestTripMapSection latestTrip={latestTrip} />
-          <LatestTripDetailsSection latestTrip={latestTrip} />
-        </div>
+          </TabsContent>
+
+          <TabsContent value="trip" className="space-y-4">
+            <LatestTripMapSection latestTrip={latestTrip} />
+            <LatestTripSummarySection latestTrip={latestTrip} />
+          </TabsContent>
+
+          <TabsContent value="timeline">
+            <LatestTripTimelineSection latestTrip={latestTrip} />
+          </TabsContent>
+        </Tabs>
       ) : null}
     </section>
   );

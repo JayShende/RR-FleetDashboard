@@ -1,71 +1,79 @@
 "use client";
 
-import { useState } from "react";
-import { Menu } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
+import { usePageHeader } from "@/components/layout/page-header-context";
+import { UserMenu } from "@/components/layout/user-menu";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { getDashboardPageTitle } from "@/lib/layout/navigation";
-
-import { SidebarContent } from "./app-sidebar";
-import { UserMenu } from "./user-menu";
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
+import {
+  getDashboardBreadcrumbs,
+  getDashboardPageTitle,
+} from "@/lib/layout/navigation";
+import { cn } from "@/lib/utils";
 
 export function AppHeader({ email }: { email: string }) {
   const pathname = usePathname();
-  const [navigationOpen, setNavigationOpen] = useState(false);
+  const { state } = useSidebar();
+  const { title, breadcrumbs } = usePageHeader();
+
+  const pageTitle = title ?? getDashboardPageTitle(pathname);
+  const pageBreadcrumbs = breadcrumbs ?? getDashboardBreadcrumbs(pathname);
+  const isNestedRoute = pageBreadcrumbs.length > 1;
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 min-w-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
-      <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}>
-        <SheetTrigger
-          render={
-            <Button
-              variant="outline"
-              size="icon-lg"
-              className="size-11 lg:hidden"
-              aria-label="Open navigation"
-            />
-          }
-        >
-          <Menu aria-hidden="true" />
-        </SheetTrigger>
-        <SheetContent
-          side="left"
-          className="w-[min(20rem,calc(100vw-2rem))] gap-0 bg-sidebar p-0 text-sidebar-foreground [&>[data-slot=sheet-close]]:size-11"
-        >
-          <SheetHeader className="sr-only">
-            <SheetTitle>Rahul Roadways navigation</SheetTitle>
-            <SheetDescription>
-              Navigate the fleet operations dashboard.
-            </SheetDescription>
-          </SheetHeader>
-          <SidebarContent
-            email={email}
-            onNavigate={() => setNavigationOpen(false)}
-          />
-        </SheetContent>
-      </Sheet>
+    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6">
+      <SidebarTrigger className="-ml-1" />
+      <Separator
+        orientation="vertical"
+        className={cn("hidden h-4 sm:block", state === "collapsed" && "sm:hidden")}
+        aria-hidden="true"
+      />
 
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-muted-foreground">
-          Fleet Operations Dashboard
-        </p>
-        <h1 className="truncate text-lg font-semibold tracking-tight">
-          {getDashboardPageTitle(pathname)}
-        </h1>
+        {isNestedRoute ? (
+          <>
+            <h1 className="sr-only">{pageTitle}</h1>
+            <Breadcrumb>
+              <BreadcrumbList>
+                {pageBreadcrumbs.map((crumb, index) => {
+                  const isLast = index === pageBreadcrumbs.length - 1;
+
+                  return (
+                    <span key={`${crumb.label}-${index}`} className="contents">
+                      <BreadcrumbItem>
+                        {isLast || !crumb.href ? (
+                          <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
+                        ) : (
+                          <BreadcrumbLink render={<Link href={crumb.href} />}>
+                            {crumb.label}
+                          </BreadcrumbLink>
+                        )}
+                      </BreadcrumbItem>
+                      {!isLast ? <BreadcrumbSeparator /> : null}
+                    </span>
+                  );
+                })}
+              </BreadcrumbList>
+            </Breadcrumb>
+          </>
+        ) : (
+          <h1 className="truncate text-base font-semibold tracking-tight">
+            {pageTitle}
+          </h1>
+        )}
       </div>
 
-      <div className="min-w-0 max-w-sm">
-        <UserMenu email={email} compact />
-      </div>
+      <UserMenu email={email} variant="header" />
     </header>
   );
 }

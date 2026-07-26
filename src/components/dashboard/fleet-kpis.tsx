@@ -1,11 +1,5 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Separator } from "@/components/ui/separator";
 import {
   Tooltip,
   TooltipContent,
@@ -19,6 +13,7 @@ import {
 import type { FleetSnapshotViewModel } from "@/lib/fleetx/view-models";
 import { cn } from "@/lib/utils";
 import { Info } from "lucide-react";
+import type { ReactNode } from "react";
 
 interface FleetKpisProps {
   snapshot: FleetSnapshotViewModel | undefined;
@@ -96,7 +91,46 @@ const HEALTH_METRICS = [
   },
 ];
 
-function MetricCard({
+function MetricSection({
+  title,
+  description,
+  headingId,
+  children,
+}: {
+  title: string;
+  description: string;
+  headingId: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={headingId} className="space-y-4">
+      <div className="space-y-1">
+        <h2 id={headingId} className="text-sm font-medium tracking-tight">
+          {title}
+        </h2>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+      <Separator />
+      {children}
+    </section>
+  );
+}
+
+function MetricGrid({
+  children,
+  columns = "sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5",
+}: {
+  children: ReactNode;
+  columns?: string;
+}) {
+  return (
+    <dl className={cn("grid gap-x-6 gap-y-5 py-1", columns)}>
+      {children}
+    </dl>
+  );
+}
+
+function MetricItem({
   label,
   value,
   isLoading,
@@ -110,59 +144,50 @@ function MetricCard({
   availabilityNote?: string | null;
 }) {
   return (
-    <Card size="sm" className="min-w-0">
-      <CardHeader className="pb-0">
-        <div className="flex items-start justify-between gap-2">
-          <CardDescription className="line-clamp-2">{label}</CardDescription>
-          {availabilityNote ? (
-            <Tooltip>
-              <TooltipTrigger
-                aria-label={`About ${label}`}
-                className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <Info aria-hidden="true" />
-              </TooltipTrigger>
-              <TooltipContent>{availabilityNote}</TooltipContent>
-            </Tooltip>
-          ) : null}
-        </div>
-      </CardHeader>
-      <CardContent>
+    <div className="min-w-0 space-y-1">
+      <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+        <span className="line-clamp-2">{label}</span>
+        {availabilityNote ? (
+          <Tooltip>
+            <TooltipTrigger
+              aria-label={`About ${label}`}
+              className="inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <Info aria-hidden="true" className="size-3.5" />
+            </TooltipTrigger>
+            <TooltipContent>{availabilityNote}</TooltipContent>
+          </Tooltip>
+        ) : null}
+      </dt>
+      <dd>
         {isLoading ? (
-          <Skeleton className="h-8 w-16" aria-hidden="true" />
+          <Skeleton className="h-7 w-14" aria-hidden="true" />
         ) : (
-          <p
+          <span
             className={cn(
               "text-2xl font-semibold tabular-nums tracking-tight",
               accentClass,
             )}
           >
             {value}
-          </p>
+          </span>
         )}
-      </CardContent>
-    </Card>
+      </dd>
+    </div>
   );
 }
 
 export function FleetKpis({ snapshot, isLoading }: FleetKpisProps) {
   return (
-    <div className="space-y-4">
-      <section aria-labelledby="fleet-status-heading" className="space-y-3">
-        <div>
-          <h3
-            id="fleet-status-heading"
-            className="text-sm font-medium tracking-tight"
-          >
-            Fleet status
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            Live vehicle counts reported by Fleetx.
-          </p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+    <div className="space-y-8">
+      <MetricSection
+        headingId="fleet-status-heading"
+        title="Fleet status"
+        description="Live vehicle counts reported by Fleetx."
+      >
+        <MetricGrid>
           {STATUS_METRICS.map((metric) => (
-            <MetricCard
+            <MetricItem
               key={metric.key}
               label={metric.label}
               value={formatFleetCount(snapshot?.[metric.key] as number | undefined)}
@@ -170,24 +195,17 @@ export function FleetKpis({ snapshot, isLoading }: FleetKpisProps) {
               accentClass={metric.accentClass}
             />
           ))}
-        </div>
-      </section>
+        </MetricGrid>
+      </MetricSection>
 
-      <section aria-labelledby="fleet-health-heading" className="space-y-3">
-        <div>
-          <h3
-            id="fleet-health-heading"
-            className="text-sm font-medium tracking-tight"
-          >
-            Fleet health
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            Utilization, alarms, and diagnostic trouble codes from Fleetx.
-          </p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <MetricSection
+        headingId="fleet-health-heading"
+        title="Fleet health"
+        description="Utilization, alarms, and diagnostic trouble codes."
+      >
+        <MetricGrid columns="sm:grid-cols-2 xl:grid-cols-3">
           {HEALTH_METRICS.map((metric) => (
-            <MetricCard
+            <MetricItem
               key={metric.key}
               label={metric.label}
               value={metric.format(snapshot?.[metric.key])}
@@ -195,26 +213,17 @@ export function FleetKpis({ snapshot, isLoading }: FleetKpisProps) {
               availabilityNote={getFieldAvailabilityLabel(metric.meta)}
             />
           ))}
-        </div>
-      </section>
+        </MetricGrid>
+      </MetricSection>
     </div>
   );
 }
 
 export function FleetKpisSkeleton() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Fleet metrics</CardTitle>
-        <CardDescription>Loading Fleetx counters…</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton key={index} className="h-24 w-full" />
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+    <div className="space-y-8" aria-hidden="true">
+      <Skeleton className="h-32 w-full" />
+      <Skeleton className="h-24 w-full" />
+    </div>
   );
 }
