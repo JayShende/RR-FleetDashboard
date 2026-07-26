@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
+
 import { FleetTable } from "@/components/fleet/fleet-table";
+import { pageMetadata } from "@/lib/layout/site-metadata";
+
+export const metadata: Metadata = pageMetadata.fleet;
 
 export default function FleetPage() {
   return (

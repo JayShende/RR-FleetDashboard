@@ -6,6 +6,9 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { buildRootMetadata, siteViewport } from "@/lib/layout/site-metadata";
+
+export { siteViewport as viewport };
 
 const fontSans = Inter({
   subsets: ["latin"],
@@ -21,11 +24,8 @@ const fontMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 });
-export const metadata: Metadata = {
-  title: "Rahul Roadways | Fleet Operations Dashboard",
-  description:
-    "Live fleet overview, truck telemetry, and latest-trip tracking for Rahul Roadways operations.",
-};
+
+export const metadata: Metadata = buildRootMetadata();
 
 export default function RootLayout({
   children,

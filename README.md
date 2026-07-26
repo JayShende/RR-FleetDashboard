@@ -74,7 +74,30 @@ Captured files are gitignored.
 
 ## Fleet history replay
 
-Open `/fleet/history` in the dashboard and upload one captured `.json` day file for a single vehicle. Parsing happens entirely in the browser; the server does not browse local `fleethistory/` storage.
+Open `/fleet/history` in the dashboard. The page has two tabs:
+
+- **S3 files** — browse Lambda-generated day files from your S3 bucket by date (`year → month → day → vehicle`), then replay them on the map, view raw JSON, or download the file.
+- **Upload** — upload or paste one captured `.json` day file for a single vehicle. Upload parsing stays in the browser.
+
+### S3 browser environment
+
+Configure these server-only variables to enable the S3 tab:
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `AWS_ACCESS_KEY_ID` | — | IAM access key for read-only S3 browsing |
+| `AWS_SECRET_ACCESS_KEY` | — | IAM secret for read-only S3 browsing |
+| `FLEET_HISTORY_S3_BUCKET` | — | Bucket that stores captured history files |
+| `AWS_REGION` | `ap-south-1` | AWS region for the bucket |
+| `FLEET_HISTORY_S3_PREFIX` | `fleethistory` | Root prefix inside the bucket |
+
+Expected object layout:
+
+```text
+s3://{bucket}/fleethistory/{year}/{MM}/{YYYY-MM-DD}/{vehicleNumber}.json
+```
+
+S3 access stays on the server through authenticated API routes; credentials are never exposed to browser code.
 
 ## Documentation
 
