@@ -60,7 +60,7 @@ export async function POST(request: Request) {
 
   try {
     const email = verifyCredentials(credentials.email, credentials.password);
-    await createSession(email);
+    await createSession(email, process.env.JWT_SECRET as string);
 
     if (
       request.headers

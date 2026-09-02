@@ -84,9 +84,11 @@ export async function verifySessionToken(
       currentDate: now,
       requiredClaims: ["sub", "email", "role", "iat", "exp"],
     });
-
+    console.log("payload",payload);
+    console.log("isDashboardSession",isDashboardSession(payload));
     return isDashboardSession(payload) ? payload : null;
-  } catch {
+  } catch(error) {
+    console.log("error",error);
     return null;
   }
 }

@@ -20,9 +20,9 @@ export {
   type DashboardSession,
 } from "./token";
 
-export async function createSession(email: string): Promise<void> {
+export async function createSession(email: string, secret: string): Promise<void> {
   const env = getServerEnv();
-  const token = await signSessionToken(email, env.JWT_SECRET);
+  const token = await signSessionToken(email, secret);
   const cookieStore = await cookies();
 
   cookieStore.set(SESSION_COOKIE_NAME, token, getSessionCookieOptions());
