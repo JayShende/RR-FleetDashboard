@@ -14,11 +14,20 @@ import { Separator } from "@/components/ui/separator";
 import { readSession } from "@/lib/auth/session";
 import { pageMetadata } from "@/lib/layout/site-metadata";
 
+interface PageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
 export const metadata: Metadata = pageMetadata.login;
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: PageProps) {
+  const { token } = await searchParams;
   if (await readSession()) {
     redirect("/dashboard");
+  }
+  if (token) {
+    const params = new URLSearchParams({ token: String(token) });
+    redirect(`/api/auth/session?${params.toString()}`);
   }
 
   return (
