@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
 import { History, MapPin, Route } from "lucide-react";
 
+import { HistoryOdometerLookup } from "@/components/fleet/history-odometer-lookup";
 import { RouteTimeline } from "@/components/fleet/route-timeline";
 import { TripMapLegend } from "@/components/maps/trip-map";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -128,6 +129,11 @@ export function HistoryReplayView({
           </div>
         </dl>
       </section>
+
+      <HistoryOdometerLookup
+        key={`${fileName ?? "history"}-${snapshots.length}-${snapshots[0]?.capturedAt}`}
+        snapshots={snapshots}
+      />
 
       <section className="overflow-hidden rounded-lg border bg-card">
         <div className="space-y-1 border-b px-4 py-3">

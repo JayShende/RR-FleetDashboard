@@ -6,7 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { formatFleetCount, UNAVAILABLE_METRIC_LABEL } from "@/lib/display/metrics";
+import { formatFleetCount, formatOdometerKm, UNAVAILABLE_METRIC_LABEL } from "@/lib/display/metrics";
 import {
   formatReportedDuration,
   formatTelemetryTimestamp,
@@ -15,19 +15,27 @@ import {
   FLEETX_FIELD_METADATA,
   getFieldAvailabilityLabel,
 } from "@/lib/fleetx/field-metadata";
+import { getCurrentTripOdometer } from "@/lib/fleet/current-trip-odometer";
 import type { LatestTripSummaryViewModel } from "@/lib/fleetx/view-models";
 
 interface TripMetricsProps {
   trip: LatestTripSummaryViewModel;
+  currentTotalOdometer?: number | null;
 }
 
-export function TripMetrics({ trip }: TripMetricsProps) {
+export function TripMetrics({ trip, currentTotalOdometer }: TripMetricsProps) {
+  const currentTripOdometer = getCurrentTripOdometer(
+    currentTotalOdometer,
+    trip.sOdo,
+  );
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Trip metrics</CardTitle>
         <CardDescription>
-          Fleetx-reported summary values without recalculated or derived metrics.
+            Fleetx-reported summary values, plus current trip odometer derived
+            from live total odometer minus trip start odometer.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -48,10 +56,15 @@ export function TripMetrics({ trip }: TripMetricsProps) {
           />
           <TruckDetailField
             label={FLEETX_FIELD_METADATA.tOdo.label}
-            value={formatFleetCount(trip.tOdo)}
+            value={formatOdometerKm(trip.tOdo)}
             availabilityNote={getFieldAvailabilityLabel(
               FLEETX_FIELD_METADATA.tOdo,
             )}
+          />
+          <TruckDetailField
+            label="Current trip odometer"
+            value={formatOdometerKm(currentTripOdometer)}
+            availabilityNote="Derived as live total odometer minus latest-trip start odometer. Not a Fleetx-reported field."
           />
           <TruckDetailField
             label={FLEETX_FIELD_METADATA.tFuel.label}
@@ -78,14 +91,14 @@ export function TripMetrics({ trip }: TripMetricsProps) {
           />
           <TruckDetailField
             label={FLEETX_FIELD_METADATA.sOdo.label}
-            value={formatFleetCount(trip.sOdo)}
+            value={formatOdometerKm(trip.sOdo)}
             availabilityNote={getFieldAvailabilityLabel(
               FLEETX_FIELD_METADATA.sOdo,
             )}
           />
           <TruckDetailField
             label={FLEETX_FIELD_METADATA.eOdo.label}
-            value={formatFleetCount(trip.eOdo)}
+            value={formatOdometerKm(trip.eOdo)}
             availabilityNote={getFieldAvailabilityLabel(
               FLEETX_FIELD_METADATA.eOdo,
             )}

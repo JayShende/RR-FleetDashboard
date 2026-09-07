@@ -14,8 +14,10 @@ The MVP must not claim to know a planned destination, destination ETA, remaining
 - Live fleet overview for roughly 338 trucks, refreshed every 60 seconds.
 - Selected-truck detail refreshed every 30 seconds using `timeAfter` for incremental route points.
 - Latest Fleetx trip summary and travelled route, with the current live location shown separately.
-- Periodic local fleet history capture for RUNNING and IDLE trucks with valid GPS, stored as JSON array day files under `fleethistory/`.
+- Periodic local fleet history capture for RUNNING and IDLE trucks with valid GPS, stored as JSON array day files under `fleethistory/`. Snapshots include live `totalOdometer` when Fleetx reports it.
 - Upload-based replay of captured fleet history day files using the existing route timeline, speed chart, and map components.
+- Current trip odometer on truck detail: live `totalOdometer` minus latest-trip `sOdo`.
+- On a loaded fleet-history day file, operators pick two IST timestamps and see kilometers traveled as the odometer difference between the nearest snapshots.
 - No planned destination, remaining distance, destination ETA, route deviation, alerts, or multi-month trip history from Fleetx APIs.
 - Authentication uses an 8-hour JWT session in an HttpOnly cookie, matched against one email and password configured in server-only environment variables.
 - The MVP has no database. Fleetx telemetry and latest-trip routes are not persisted in the app, except for optional local append-only fleet history day files captured by a host scheduler script.
@@ -51,6 +53,7 @@ The MVP must not claim to know a planned destination, destination ETA, remaining
 - Route-point timeline containing API-reported time, speed, status, and coordinates.
 - Current live marker from `liveData`, displayed separately from the latest-trip endpoint.
 - Empty-route and no-latest-trip states.
+- Current trip odometer derived from live `totalOdometer` minus latest-trip `sOdo`.
 
 ### Fleet history replay
 
@@ -58,6 +61,7 @@ The MVP must not claim to know a planned destination, destination ETA, remaining
 - Client-side parsing only; uploaded files are not sent to the server and the dashboard does not browse local `fleethistory/` storage.
 - Truck metadata header with registration, driver, last telemetry time, and snapshot count.
 - Reuses the route timeline, speed chart, and travelled-path map for replayed snapshots.
+- Timestamp range lookup (IST): select start and end times on the already loaded file; match the nearest snapshot to each time; show start/end odometer and kilometers traveled (`end − start`). Does not query S3 or live Fleetx for this calculation.
 
 ### Trip metrics
 
@@ -71,8 +75,9 @@ Display the following Fleetx summary fields without inventing missing semantics 
 - Latest/end time: `eDate`
 - Start odometer/fuel: `sOdo`, `sFuel`
 - Latest/end odometer/fuel: `eOdo`, `eFuel`
+- Current trip odometer (derived, labeled as such): live `totalOdometer` minus latest-trip `sOdo`. Show unavailable when either value is missing or the difference is negative.
 
-Normalize timestamps only for safe display. Do not calculate average speed, route distance, fuel usage, mileage, or trip completion state beyond the values Fleetx reports. If a value is missing or invalid, show it as unavailable.
+Normalize timestamps only for safe display. Do not calculate average speed, GPS/route polyline distance, fuel usage, mileage, or trip completion state beyond the values Fleetx reports, except for the locked odometer-difference rules above. If a value is missing or invalid, show it as unavailable.
 
 ### Resilience and privacy
 

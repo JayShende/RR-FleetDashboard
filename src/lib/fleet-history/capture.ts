@@ -63,6 +63,7 @@ export function toFleetHistorySnapshot(
     address: vehicle.location.address,
     driverName: vehicle.driverName,
     lastUpdatedAt: vehicle.lastUpdatedAt,
+    totalOdometer: vehicle.totalOdometer,
   };
 }
 

@@ -17,6 +17,7 @@ export const OUT_OF_SCOPE_REQUIREMENTS = [
   "multi-month trip reports",
   "derived average speed",
   "independently calculated route distance",
+  "independently calculated GPS polyline distance",
   "independently calculated fuel usage",
   "active/completed trip labels inferred from trip.status",
   "active/completed trip labels inferred from haltTrip",

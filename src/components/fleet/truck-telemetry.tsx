@@ -10,6 +10,7 @@ import { StaleDataBadge } from "@/components/shared/stale-data-badge";
 import { TruckDetailField } from "@/components/fleet/truck-detail-field";
 import {
   formatFleetCount,
+  formatOdometerKm,
   UNAVAILABLE_METRIC_LABEL,
 } from "@/lib/display/metrics";
 import {
@@ -116,7 +117,7 @@ export function TruckTelemetry({ vehicle }: TruckTelemetryProps) {
           />
           <TruckDetailField
             label={FLEETX_FIELD_METADATA.totalOdometer.label}
-            value={formatFleetCount(vehicle.totalOdometer)}
+            value={formatOdometerKm(vehicle.totalOdometer)}
             availabilityNote={getFieldAvailabilityLabel(
               FLEETX_FIELD_METADATA.totalOdometer,
             )}

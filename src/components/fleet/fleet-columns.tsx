@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   formatFleetCount,
+  formatOdometerKm,
   isAvailableMetric,
   UNAVAILABLE_METRIC_LABEL,
 } from "@/lib/display/metrics";
@@ -234,7 +235,7 @@ export const fleetDataColumns: ColumnDef<FleetVehicleViewModel>[] = [
         column={column}
       />
     ),
-    cell: ({ row }) => formatFleetCount(row.original.totalOdometer),
+    cell: ({ row }) => formatOdometerKm(row.original.totalOdometer),
     sortingFn: (rowA, rowB) =>
       compareWithUnavailableLast(
         rowA.original.totalOdometer,

@@ -179,7 +179,14 @@ interface LatestTripDetailsSectionProps {
   latestTrip: UseLatestTripResult;
 }
 
-function LatestTripSummarySection({ latestTrip }: LatestTripDetailsSectionProps) {
+interface LatestTripSummarySectionProps extends LatestTripDetailsSectionProps {
+  currentTotalOdometer?: number | null;
+}
+
+function LatestTripSummarySection({
+  latestTrip,
+  currentTotalOdometer,
+}: LatestTripSummarySectionProps) {
   const { trip, isLoading, isValidating, error, refresh } = latestTrip;
 
   if (isLoading) {
@@ -235,7 +242,7 @@ function LatestTripSummarySection({ latestTrip }: LatestTripDetailsSectionProps)
         </Badge>
       ) : null}
       <TripSummary trip={trip} />
-      <TripMetrics trip={trip} />
+      <TripMetrics trip={trip} currentTotalOdometer={currentTotalOdometer} />
     </div>
   );
 }
@@ -423,7 +430,10 @@ export function TruckDetailClient({ vehicleId }: TruckDetailClientProps) {
 
           <TabsContent value="trip" className="space-y-4">
             <LatestTripMapSection latestTrip={latestTrip} />
-            <LatestTripSummarySection latestTrip={latestTrip} />
+            <LatestTripSummarySection
+              latestTrip={latestTrip}
+              currentTotalOdometer={activeVehicle.totalOdometer}
+            />
           </TabsContent>
 
           <TabsContent value="timeline">

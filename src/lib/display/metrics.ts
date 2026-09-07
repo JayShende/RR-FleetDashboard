@@ -14,6 +14,18 @@ export function formatFleetCount(value: number | null | undefined): string {
   return value.toLocaleString("en-IN");
 }
 
+/** Formats an odometer reading with two decimal places and a km unit. */
+export function formatOdometerKm(value: number | null | undefined): string {
+  if (!isAvailableMetric(value)) {
+    return UNAVAILABLE_METRIC_LABEL;
+  }
+
+  return `${value.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} km`;
+}
+
 /** Formats utilization as reported by Fleetx without inventing units. */
 export function formatUtilization(value: number | null | undefined): string {
   if (!isAvailableMetric(value)) {

@@ -177,6 +177,7 @@ describe("fleet history capture", () => {
     assert.equal(snapshot.vehicleNumber, "MH48CB0069");
     assert.equal(snapshot.latitude, 19.076);
     assert.equal(snapshot.statusCategory, "RUNNING");
+    assert.equal(snapshot.totalOdometer, 50_000);
 
     const writes: Array<{ filePath: string; snapshot: FleetHistorySnapshot }> =
       [];
@@ -284,6 +285,18 @@ describe("fleet history upload parsing", () => {
 
     assert.equal(typeof lambdaStyleSnapshots[0]?.lastUpdatedAt, "string");
     assert.match(lambdaStyleSnapshots[0]?.lastUpdatedAt ?? "", /^\d{4}-/);
+
+    const odometerAliasSnapshots = parseFleetHistoryUpload(
+      "day.json",
+      JSON.stringify([
+        {
+          ...createSnapshot(),
+          odometer: "50123.5",
+        },
+      ]),
+    );
+
+    assert.equal(odometerAliasSnapshots[0]?.totalOdometer, 50123.5);
 
     assert.throws(
       () =>

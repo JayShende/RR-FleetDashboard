@@ -17,7 +17,9 @@ Supporting references:
 - Session storage: signed JWT in an HttpOnly cookie; no local storage.
 - Database: none in the MVP.
 - Fleet data: Fleetx remains the source of truth for live telemetry and latest trips.
-- Fleet history: append-only JSONL day files under local `fleethistory/` for RUNNING and IDLE trucks; not stored in a database.
+- Fleet history: append-only JSON day files under local `fleethistory/` for RUNNING and IDLE trucks; not stored in a database. Snapshots include `totalOdometer` when present on live telemetry.
+- Current trip odometer: derived as live `totalOdometer − trip.sOdo` on truck detail.
+- History km lookup: two IST timestamps on the already loaded day file; nearest snapshot to each time; kilometers = end odometer − start odometer.
 - Fleet refresh: every 60 seconds.
 - Selected truck/latest-trip refresh: every 30 seconds with incremental `timeAfter`.
 - Maps: Mapbox for fleet markers and latest-trip route visualization.
@@ -40,6 +42,7 @@ Supporting references:
 - Latest-trip summary, start/end markers, travelled polyline, and route-point timeline.
 - A separate current live-location marker from `liveData`.
 - Fleetx-reported distance, fuel, mileage, duration, timestamps, odometer, and related values.
+- Derived current trip odometer (`totalOdometer − sOdo`) and captured-snapshot odometer difference between two operator-selected IST timestamps.
 - Missing-address, unknown-status, no-trip, inaccessible-vehicle, stale-data, timeout, and authentication-error states.
 - Periodic fleet history capture for RUNNING and IDLE trucks with valid GPS, written to local `fleethistory/` storage as append-only JSONL day files.
 - A standalone capture script invoked every 5 minutes by the host scheduler (for example Windows Task Scheduler).
@@ -51,7 +54,7 @@ Supporting references:
 
 - Planned destinations, planned routes, remaining distance, destination ETA, or route deviation.
 - Fleetx API historical trip retention or multi-month Fleetx trip reports.
-- Derived average speed, independently calculated route distance, or independently calculated fuel usage.
+- Derived average speed, independently calculated GPS/route polyline distance, or independently calculated fuel usage.
 - Active/completed labels inferred from `trip.status` or `haltTrip`.
 - Alerts, geofences, maintenance workflows, or driver scorecards.
 - Server-side browsing or download of `fleethistory/` from the dashboard UI.
@@ -1193,6 +1196,56 @@ interface FleetHistorySnapshot {
 
 ---
 
+### Module 29 — Current trip odometer and history timestamp lookup
+
+**Goal:** Show derived current-trip kilometers on truck detail, and let operators select two IST timestamps on a loaded history file to see kilometers traveled from captured odometer readings.
+
+**Dependencies:** Modules 16, 20, and 28.
+
+**Locked decisions:**
+
+| Topic | Choice |
+|-------|--------|
+| Placement | Truck detail (current trip odometer) and fleet history replay (two-timestamp lookup). Timestamp lookup needs a loaded day file, so it is not offered on truck detail. |
+| Current trip odometer | Live `totalOdometer` minus latest-trip `sOdo`. Unavailable if either value is missing/non-finite or the difference is negative. |
+| Timestamp result | Two timestamps: kilometers traveled = nearest-end odometer − nearest-start odometer. |
+| Data source | Only the history file already loaded/uploaded (or opened from S3) on `/fleet/history`. No extra live Fleetx or S3 range query. |
+| Match strategy | Nearest snapshot by absolute `capturedAt` delta. Ties prefer the earlier snapshot. |
+| Timezone | Operator picker is IST (`Asia/Kolkata`). `datetime-local` values are interpreted as IST wall clock, not the browser timezone. |
+
+**Primary files:**
+
+- `src/lib/fleet/current-trip-odometer.ts`
+- `src/lib/fleet-history/types.ts`
+- `src/lib/fleet-history/capture.ts`
+- `src/lib/fleet-history/ist-datetime.ts`
+- `src/lib/fleet-history/odometer-lookup.ts`
+- `src/components/fleet/trip-metrics.tsx`
+- `src/components/fleet/truck-detail-client.tsx`
+- `src/components/fleet/history-odometer-lookup.tsx`
+- `src/components/fleet/history-replay-view.tsx`
+
+**Tasks:**
+
+- [x] Persist optional `totalOdometer` on captured snapshots; accept `totalOdometer` or `odometer` when parsing day files.
+- [x] Derive and display current trip odometer on the truck-detail trip metrics card.
+- [x] Add IST start/end datetime controls on history replay; compute nearest-snapshot odometer difference client-side.
+- [x] Unit-test derivation, IST parse/format, nearest match, missing odometer, reversed range, and parse of alias field names.
+
+**Acceptance criteria:**
+
+- Truck detail Trip tab shows Current trip odometer when live total odometer and trip start odometer are usable.
+- After a day file is loaded on Fleet history, selecting start and end IST times shows matched snapshot times, odometer readings, and kilometers traveled.
+- Files without odometer still replay; the lookup explains that odometer is unavailable.
+- No new Fleetx or S3 APIs for this lookup. No GPS polyline distance.
+
+**Verification:**
+
+- Unit tests for current-trip derivation and history odometer lookup.
+- Manual check of truck detail and fleet history after loading a file that includes odometer.
+
+---
+
 
 
 ## 6. Module progress tracker
@@ -1228,6 +1281,7 @@ Update each item only after its acceptance criteria pass.
 - [ ] Module 26 — End-to-end workflows
 - [ ] Module 27 — Production readiness and handoff
 - [x] Module 28 — Fleet history capture and visualizer
+- [x] Module 29 — Current trip odometer and history timestamp lookup
 
 
 
