@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Gauge } from "lucide-react";
 
+import { DieselEstimatePanel } from "@/components/fleet/diesel-estimate";
 import { IstDateTimePicker } from "@/components/fleet/ist-datetime-picker";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -13,10 +14,35 @@ import {
   parseIstDateTimeLocal,
 } from "@/lib/fleet-history/ist-datetime";
 import { getOdometerTravelBetweenTimestamps } from "@/lib/fleet-history/odometer-lookup";
+import type { SpeedSample } from "@/lib/diesel/consumption";
 import type { FleetHistorySnapshot } from "@/lib/fleet-history/types";
 
 interface HistoryOdometerLookupProps {
   snapshots: FleetHistorySnapshot[];
+}
+
+function speedSamplesBetween(
+  snapshots: FleetHistorySnapshot[],
+  startMs: number,
+  endMs: number,
+): SpeedSample[] {
+  const samples: SpeedSample[] = [];
+
+  for (const snapshot of snapshots) {
+    const atMs = Date.parse(snapshot.capturedAt);
+
+    if (!Number.isFinite(atMs) || atMs < startMs || atMs > endMs) {
+      continue;
+    }
+
+    if (!Number.isFinite(snapshot.speed)) {
+      continue;
+    }
+
+    samples.push({ atMs, speed: snapshot.speed });
+  }
+
+  return samples;
 }
 
 function defaultRange(snapshots: FleetHistorySnapshot[]): {
@@ -150,6 +176,18 @@ export function HistoryOdometerLookup({ snapshots }: HistoryOdometerLookupProps)
                 </dd>
               </div>
             </dl>
+          ) : null}
+
+          {result ? (
+            <DieselEstimatePanel
+              idPrefix="history-diesel"
+              kilometers={result.kilometers}
+              samples={speedSamplesBetween(
+                snapshots,
+                result.start.capturedAtMs,
+                result.end.capturedAtMs,
+              )}
+            />
           ) : null}
         </div>
       )}

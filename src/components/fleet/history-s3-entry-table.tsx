@@ -45,6 +45,16 @@ interface HistoryS3EntryTableProps {
   loadingKey: string | null;
   onOpenFolder: (entry: FleetHistoryS3BrowseEntry) => void;
   onOpenFile: (entry: FleetHistoryS3BrowseEntry) => void;
+  /** When set, the query searches nested folders on the server instead of the current listing. */
+  nestedSearch?: {
+    query: string;
+    onQueryChange: (query: string) => void;
+    entries: FleetHistoryS3BrowseEntry[];
+    isLoading: boolean;
+    error: string | null;
+    truncated: boolean;
+    minQueryLength: number;
+  };
 }
 
 function filterS3EntriesBySearch(
@@ -67,16 +77,34 @@ export function HistoryS3EntryTable({
   loadingKey,
   onOpenFolder,
   onOpenFile,
+  nestedSearch,
 }: HistoryS3EntryTableProps) {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [localSearchQuery, setLocalSearchQuery] = useState("");
+  const searchQuery = nestedSearch ? nestedSearch.query : localSearchQuery;
   const [sorting, setSorting] = useState<SortingState>([
     { id: "name", desc: false },
   ]);
 
-  const filteredEntries = useMemo(
-    () => filterS3EntriesBySearch(entries, searchQuery),
-    [entries, searchQuery],
+  const normalizedQueryLength = searchQuery.trim().replace(/[\s_]+/g, "").length;
+  const nestedSearchActive = Boolean(
+    nestedSearch && normalizedQueryLength >= nestedSearch.minQueryLength,
   );
+  const nestedSearchPending =
+    Boolean(nestedSearch) &&
+    normalizedQueryLength > 0 &&
+    normalizedQueryLength < (nestedSearch?.minQueryLength ?? 0);
+
+  const filteredEntries = useMemo(() => {
+    if (nestedSearchActive && nestedSearch) {
+      return nestedSearch.entries;
+    }
+
+    if (nestedSearch) {
+      return entries;
+    }
+
+    return filterS3EntriesBySearch(entries, searchQuery);
+  }, [entries, nestedSearch, nestedSearchActive, searchQuery]);
 
   const table = useReactTable({
     data: filteredEntries,
@@ -115,16 +143,32 @@ export function HistoryS3EntryTable({
             placeholder="Vehicle number or file name"
             className="pl-8"
             onChange={(event) => {
-              setSearchQuery(event.target.value);
+              const nextQuery = event.target.value;
+
+              if (nestedSearch) {
+                nestedSearch.onQueryChange(nextQuery);
+              } else {
+                setLocalSearchQuery(nextQuery);
+              }
+
               table.setPageIndex(0);
             }}
           />
         </div>
         <p className="text-sm text-muted-foreground">
-          {hasSearchQuery
-            ? `${filteredEntries.length} of ${entries.length} item${entries.length === 1 ? "" : "s"} match`
-            : `${entries.length} item${entries.length === 1 ? "" : "s"}`}
+          {nestedSearch?.isLoading
+            ? "Searching vehicle files in this folder..."
+            : nestedSearchPending
+              ? `Type at least ${nestedSearch?.minQueryLength ?? 2} characters to search vehicle files in nested folders.`
+              : nestedSearchActive
+                ? `${filteredEntries.length} vehicle file${filteredEntries.length === 1 ? "" : "s"} match${nestedSearch?.truncated ? " (showing the first matches)" : ""}`
+                : hasSearchQuery
+                  ? `${filteredEntries.length} of ${entries.length} item${entries.length === 1 ? "" : "s"} match`
+                  : `${entries.length} item${entries.length === 1 ? "" : "s"}`}
         </p>
+        {nestedSearch?.error ? (
+          <p className="text-sm text-destructive">{nestedSearch.error}</p>
+        ) : null}
       </div>
 
       <div className="min-w-0 overflow-x-auto rounded-lg border">
@@ -146,7 +190,16 @@ export function HistoryS3EntryTable({
             ))}
           </TableHeader>
           <TableBody>
-            {visibleRows.length > 0 ? (
+            {nestedSearch?.isLoading ? (
+              <TableRow>
+                <TableCell colSpan={historyS3Columns.length} className="p-0">
+                  <div className="flex items-center gap-2 px-4 py-8 text-sm text-muted-foreground">
+                    <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                    Searching nested folders...
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : visibleRows.length > 0 ? (
               visibleRows.map((row) => {
                 const entry = row.original;
                 const isFolder = entry.type === "folder";
@@ -223,12 +276,18 @@ export function HistoryS3EntryTable({
                   <EmptyState
                     className="rounded-none border-0 py-8"
                     title={
-                      hasSearchQuery ? "No matching files" : "No files in this folder"
+                      nestedSearchPending
+                        ? "Keep typing to search"
+                        : hasSearchQuery
+                          ? "No matching files"
+                          : "No files in this folder"
                     }
                     description={
-                      hasSearchQuery
-                        ? "Try a different vehicle number or clear the search."
-                        : "Choose another date folder or wait for the next Lambda capture run."
+                      nestedSearchPending
+                        ? "Vehicle search looks inside month and date folders once the name is at least 2 characters."
+                        : hasSearchQuery
+                          ? "Try a different vehicle number or clear the search."
+                          : "Choose another date folder or wait for the next Lambda capture run."
                     }
                   />
                 </TableCell>
@@ -238,7 +297,7 @@ export function HistoryS3EntryTable({
         </Table>
       </div>
 
-      {entries.length > 0 ? (
+      {filteredEntries.length > 0 && !nestedSearch?.isLoading ? (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-end">
           <div className="flex items-center gap-2">
             <Label htmlFor="s3-entry-page-size">Rows per page</Label>

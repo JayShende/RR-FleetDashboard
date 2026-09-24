@@ -187,7 +187,7 @@ function LatestTripSummarySection({
   latestTrip,
   currentTotalOdometer,
 }: LatestTripSummarySectionProps) {
-  const { trip, isLoading, isValidating, error, refresh } = latestTrip;
+  const { trip, routes, isLoading, isValidating, error, refresh } = latestTrip;
 
   if (isLoading) {
     return (
@@ -242,7 +242,11 @@ function LatestTripSummarySection({
         </Badge>
       ) : null}
       <TripSummary trip={trip} />
-      <TripMetrics trip={trip} currentTotalOdometer={currentTotalOdometer} />
+      <TripMetrics
+        trip={trip}
+        routes={routes}
+        currentTotalOdometer={currentTotalOdometer}
+      />
     </div>
   );
 }

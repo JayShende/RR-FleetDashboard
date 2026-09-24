@@ -1,3 +1,4 @@
+import { DieselEstimatePanel } from "@/components/fleet/diesel-estimate";
 import { TruckDetailField } from "@/components/fleet/truck-detail-field";
 import {
   Card,
@@ -6,7 +7,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { formatFleetCount, formatOdometerKm, UNAVAILABLE_METRIC_LABEL } from "@/lib/display/metrics";
+import {
+  formatFleetCount,
+  formatOdometerKm,
+  isAvailableMetric,
+  UNAVAILABLE_METRIC_LABEL,
+} from "@/lib/display/metrics";
 import {
   formatReportedDuration,
   formatTelemetryTimestamp,
@@ -16,14 +22,46 @@ import {
   getFieldAvailabilityLabel,
 } from "@/lib/fleetx/field-metadata";
 import { getCurrentTripOdometer } from "@/lib/fleet/current-trip-odometer";
-import type { LatestTripSummaryViewModel } from "@/lib/fleetx/view-models";
+import type { SpeedSample } from "@/lib/diesel/consumption";
+import type {
+  LatestTripSummaryViewModel,
+  RoutePointViewModel,
+} from "@/lib/fleetx/view-models";
+import { getRoutePointReportedTime } from "@/lib/trips/route-timeline-display";
 
 interface TripMetricsProps {
   trip: LatestTripSummaryViewModel;
+  routes: RoutePointViewModel[];
   currentTotalOdometer?: number | null;
 }
 
-export function TripMetrics({ trip, currentTotalOdometer }: TripMetricsProps) {
+function tripSpeedSamples(routes: RoutePointViewModel[]): SpeedSample[] {
+  const samples: SpeedSample[] = [];
+
+  for (const route of routes) {
+    const reportedTime = getRoutePointReportedTime(route);
+
+    if (!reportedTime || !isAvailableMetric(route.speed)) {
+      continue;
+    }
+
+    const atMs = Date.parse(reportedTime);
+
+    if (!Number.isFinite(atMs)) {
+      continue;
+    }
+
+    samples.push({ atMs, speed: route.speed });
+  }
+
+  return samples;
+}
+
+export function TripMetrics({
+  trip,
+  routes,
+  currentTotalOdometer,
+}: TripMetricsProps) {
   const currentTripOdometer = getCurrentTripOdometer(
     currentTotalOdometer,
     trip.sOdo,
@@ -139,6 +177,11 @@ export function TripMetrics({ trip, currentTotalOdometer }: TripMetricsProps) {
             )}
           />
         </dl>
+        <DieselEstimatePanel
+          idPrefix="trip-diesel"
+          kilometers={isAvailableMetric(trip.tOdo) ? trip.tOdo : null}
+          samples={tripSpeedSamples(routes)}
+        />
       </CardContent>
     </Card>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import {
   ChevronRight,
@@ -31,6 +31,10 @@ import {
   fetchFleetHistoryS3File,
   FleetHistoryS3FetchError,
 } from "@/lib/api/fleet-history-s3";
+import {
+  MIN_FLEET_HISTORY_SEARCH_QUERY_LENGTH,
+  normalizeFleetHistorySearchQuery,
+} from "@/lib/fleet-history/s3-search";
 import type { FleetHistoryS3BrowseEntry } from "@/lib/fleet-history/s3-storage";
 import {
   assertSingleVehicleUpload,
@@ -50,12 +54,21 @@ function downloadTextFile(fileName: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
-function buildBrowseKey(prefix?: string): string {
-  if (!prefix) {
-    return FLEET_HISTORY_S3_BROWSE_KEY;
+function buildBrowseKey(prefix?: string, query?: string): string {
+  const params = new URLSearchParams();
+
+  if (prefix) {
+    params.set("prefix", prefix);
   }
 
-  return `${FLEET_HISTORY_S3_BROWSE_KEY}?prefix=${encodeURIComponent(prefix)}`;
+  if (query) {
+    params.set("q", query);
+  }
+
+  const search = params.toString();
+  return search.length > 0
+    ? `${FLEET_HISTORY_S3_BROWSE_KEY}?${search}`
+    : FLEET_HISTORY_S3_BROWSE_KEY;
 }
 
 export function HistoryS3Browser() {
@@ -87,9 +100,50 @@ export function HistoryS3Browser() {
   const [fileError, setFileError] = useState<string | null>(null);
   const [isFileLoading, setIsFileLoading] = useState(false);
   const [isRawDialogOpen, setIsRawDialogOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 300);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [searchQuery]);
+
+  const folderHasChildren = browseState?.entries.some((entry) => entry.type === "folder") ?? false;
+  const nestedSearchQuery = normalizeFleetHistorySearchQuery(debouncedSearchQuery);
+  const nestedSearchEnabled =
+    folderHasChildren &&
+    nestedSearchQuery.length >= MIN_FLEET_HISTORY_SEARCH_QUERY_LENGTH;
+  const searchKey = nestedSearchEnabled
+    ? buildBrowseKey(currentPrefix, debouncedSearchQuery.trim())
+    : null;
+  const {
+    data: searchState,
+    error: searchRequestError,
+    isLoading: isSearchLoading,
+  } = useSWR(
+    searchKey,
+    () => fetchFleetHistoryS3Browse(currentPrefix, debouncedSearchQuery.trim()),
+    {
+      revalidateOnFocus: false,
+      shouldRetryOnError: false,
+    },
+  );
+  const searchError =
+    searchRequestError instanceof FleetHistoryS3FetchError
+      ? searchRequestError.message
+      : searchRequestError
+        ? "Unable to search fleet history files in S3."
+        : null;
+  const isNestedSearchPending =
+    folderHasChildren && searchQuery.trim() !== debouncedSearchQuery.trim();
 
   const loadBrowse = useCallback((prefix?: string) => {
     setCurrentPrefix(prefix);
+    setSearchQuery("");
+    setDebouncedSearchQuery("");
   }, []);
 
   const loadFile = useCallback(async (entry: FleetHistoryS3BrowseEntry) => {
@@ -150,8 +204,8 @@ export function HistoryS3Browser() {
           <div className="space-y-1">
             <h3 className="text-sm font-medium">S3 captured files</h3>
             <p className="text-sm text-muted-foreground">
-              Browse Lambda-generated day files by date, then open a vehicle file
-              to replay, inspect raw JSON, or download it.
+              Browse Lambda-generated day files by date, or search a vehicle number
+              from the root, year, or month folder.
             </p>
           </div>
           <Button
@@ -216,6 +270,23 @@ export function HistoryS3Browser() {
                 selectedKey={selectedKey}
                 isFileLoading={isFileLoading}
                 loadingKey={selectedKey}
+                nestedSearch={
+                  folderHasChildren
+                    ? {
+                        query: searchQuery,
+                        onQueryChange: setSearchQuery,
+                        entries: searchState?.entries ?? [],
+                        isLoading: nestedSearchEnabled
+                          ? isSearchLoading || isNestedSearchPending
+                          : isNestedSearchPending &&
+                            normalizeFleetHistorySearchQuery(searchQuery).length >=
+                              MIN_FLEET_HISTORY_SEARCH_QUERY_LENGTH,
+                        error: searchError,
+                        truncated: searchState?.truncated ?? false,
+                        minQueryLength: MIN_FLEET_HISTORY_SEARCH_QUERY_LENGTH,
+                      }
+                    : undefined
+                }
                 onOpenFolder={(entry) => {
                   const nextPrefix = `${browseState.prefix}${entry.name}/`;
                   loadBrowse(nextPrefix);

@@ -40,11 +40,18 @@ async function readApiResponse<T>(response: Response): Promise<T> {
 
 export async function fetchFleetHistoryS3Browse(
   prefix?: string,
+  query?: string,
 ): Promise<FleetHistoryS3BrowseResult> {
   const url = new URL(FLEET_HISTORY_S3_BROWSE_KEY, window.location.origin);
 
   if (prefix) {
     url.searchParams.set("prefix", prefix);
+  }
+
+  const trimmedQuery = query?.trim();
+
+  if (trimmedQuery) {
+    url.searchParams.set("q", trimmedQuery);
   }
 
   const response = await fetch(url, { cache: "no-store" });

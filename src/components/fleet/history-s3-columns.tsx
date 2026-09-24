@@ -127,10 +127,20 @@ export const historyS3Columns: ColumnDef<FleetHistoryS3BrowseEntry>[] = [
       const entry = row.original;
       const Icon = entry.type === "folder" ? Folder : FileJson;
 
+      const showPath =
+        entry.relativePath !== undefined && entry.relativePath !== entry.name;
+
       return (
         <div className="flex min-w-0 items-center gap-2">
           <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-          <span className="truncate font-medium">{entry.name}</span>
+          <div className="min-w-0">
+            <span className="block truncate font-medium">{entry.name}</span>
+            {showPath ? (
+              <span className="block truncate text-xs font-normal text-muted-foreground">
+                {entry.relativePath}
+              </span>
+            ) : null}
+          </div>
         </div>
       );
     },
