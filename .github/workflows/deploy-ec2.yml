@@ -1,0 +1,99 @@
+name: Deploy to EC2
+
+on:
+  # Run manually from GitHub → Actions after secrets and EC2 are configured.
+  # To auto-deploy on merge, uncomment:
+  # push:
+  #   branches:
+  #     - master
+  #     - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ec2-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build production app
+        env:
+          NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN: ${{ secrets.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN }}
+        run: pnpm build
+
+      - name: Create deploy bundle
+        run: bash scripts/create-deploy-bundle.sh
+
+      - name: Prepare EC2 directories
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script_stop: true
+          script: |
+            set -euo pipefail
+            APP_DIR="${{ vars.EC2_APP_DIR || '/home/ubuntu/fleet-dashboard' }}"
+            mkdir -p "${APP_DIR}/incoming" "${APP_DIR}/current"
+
+      - name: Upload bundle to EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: fleet-dashboard-release.tar.gz
+          target: ${{ vars.EC2_APP_DIR || '/home/ubuntu/fleet-dashboard' }}/incoming
+          strip_components: 0
+
+      - name: Extract and restart on EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script_stop: true
+          script: |
+            set -euo pipefail
+            APP_DIR="${{ vars.EC2_APP_DIR || '/home/ubuntu/fleet-dashboard' }}"
+            INCOMING="${APP_DIR}/incoming/fleet-dashboard-release.tar.gz"
+            CURRENT="${APP_DIR}/current"
+            PREVIOUS="${APP_DIR}/previous"
+
+            mkdir -p "${APP_DIR}/incoming" "${CURRENT}"
+            test -f "${INCOMING}"
+
+            if [[ -d "${CURRENT}" && -f "${CURRENT}/server.js" ]]; then
+              rm -rf "${PREVIOUS}"
+              mv "${CURRENT}" "${PREVIOUS}"
+            fi
+
+            mkdir -p "${CURRENT}"
+            tar -xzf "${INCOMING}" -C "${CURRENT}"
+            rm -f "${INCOMING}"
+
+            if systemctl is-enabled fleet-dashboard >/dev/null 2>&1; then
+              sudo systemctl restart fleet-dashboard
+              sudo systemctl --no-pager status fleet-dashboard
+            else
+              echo "systemd unit fleet-dashboard is not installed yet."
+              echo "Start manually: cd ${CURRENT} && set -a && source ${APP_DIR}/.env && set +a && node server.js"
+            fi

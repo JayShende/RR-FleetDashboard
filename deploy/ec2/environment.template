@@ -1,0 +1,27 @@
+# Copy to /home/ubuntu/fleet-dashboard/.env on EC2 (chmod 600).
+# Do not commit real values.
+
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
+JWT_SECRET=
+
+FLEETX_BASE_URL=
+FLEETX_BASIC_AUTH=
+FLEETX_USERNAME=
+FLEETX_PASSWORD=
+FLEETX_REQUEST_TIMEOUT_MS=30000
+
+# Set in GitHub Actions for build; must match production if maps should work after deploy.
+NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=
+
+# Optional: S3 fleet history browser
+# AWS_ACCESS_KEY_ID=
+# AWS_SECRET_ACCESS_KEY=
+# AWS_REGION=ap-south-1
+# FLEET_HISTORY_S3_BUCKET=
+# FLEET_HISTORY_S3_PREFIX=fleethistory
+
+# Optional: local capture on EC2 (defaults in app if omitted)
+# FLEET_HISTORY_CAPTURE_ENABLED=true
+# FLEET_HISTORY_INTERVAL_MINUTES=5
+# FLEET_HISTORY_ROOT=/home/ubuntu/fleet-dashboard/fleethistory

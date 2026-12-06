@@ -105,6 +105,15 @@ S3 access stays on the server through authenticated API routes; credentials are 
 - Implementation modules: [`context/implementation_modules.md`](context/implementation_modules.md)
 - Fleetx API notes: [`context/api/fleetx-api.md`](context/api/fleetx-api.md)
 
+## Production deploy (EC2 + GitHub Actions)
+
+Production builds use Next.js `output: "standalone"` so GitHub Actions can compile on a Linux runner and ship only `.next/standalone` to EC2 (no `pnpm build` on a small instance).
+
+- `pnpm package:standalone` — copy `public` and `.next/static` into the standalone output after `pnpm build`
+- `pnpm package:deploy` — create `fleet-dashboard-release.tar.gz` for upload
+- Workflows: `.github/workflows/ci.yml` (lint, test, build) and `.github/workflows/deploy-ec2.yml` (build + SSH deploy)
+- EC2 templates: `deploy/ec2/fleet-dashboard.service`, `deploy/ec2/environment.template`
+
 ## Verification
 
 Before handoff, run:

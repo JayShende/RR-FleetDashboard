@@ -19,6 +19,7 @@
 
 # production
 /build
+/fleet-dashboard-release.tar.gz
 
 # misc
 .DS_Store
