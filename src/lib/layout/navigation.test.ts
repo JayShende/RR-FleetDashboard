@@ -15,6 +15,7 @@ describe("dashboard navigation", () => {
         { href: "/dashboard", label: "Overview" },
         { href: "/fleet", label: "Fleet" },
         { href: "/fleet/history", label: "Fleet history" },
+        { href: "/fleet/history/query", label: "History range query" },
       ],
     );
   });
@@ -28,6 +29,14 @@ describe("dashboard navigation", () => {
     assert.equal(isDashboardRouteActive("/dashboard", "/dashboard"), true);
     assert.equal(isDashboardRouteActive("/fleet/history", "/fleet/history"), true);
     assert.equal(isDashboardRouteActive("/fleet/history", "/fleet"), false);
+    assert.equal(
+      isDashboardRouteActive("/fleet/history/query", "/fleet/history/query"),
+      true,
+    );
+    assert.equal(
+      isDashboardRouteActive("/fleet/history/query", "/fleet/history"),
+      false,
+    );
   });
 
   it("provides stable shell page titles", () => {
@@ -35,6 +44,10 @@ describe("dashboard navigation", () => {
     assert.equal(getDashboardPageTitle("/fleet"), "Fleet");
     assert.equal(getDashboardPageTitle("/fleet/vehicle-1"), "Fleet");
     assert.equal(getDashboardPageTitle("/fleet/history"), "Fleet history");
+    assert.equal(
+      getDashboardPageTitle("/fleet/history/query"),
+      "History range query",
+    );
     assert.equal(getDashboardPageTitle("/unexpected"), "Dashboard");
   });
 });

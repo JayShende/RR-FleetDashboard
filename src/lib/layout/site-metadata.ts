@@ -137,6 +137,10 @@ export const pageMetadata = {
     "Fleet history",
     "Browse captured S3 day files and replay travelled routes.",
   ),
+  fleetHistoryRangeQuery: createPageMetadata(
+    "History range query",
+    "Load merged S3 day files by vehicle and IST time range.",
+  ),
   truckDetail: createPageMetadata(
     "Truck detail",
     "Latest trip, live location, route timeline, and truck telemetry.",

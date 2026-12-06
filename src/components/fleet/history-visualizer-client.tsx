@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Check, Cloud, History, MapPin, Upload } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 
 import { HistoryUpload } from "@/components/fleet/history-upload";
 import {
@@ -112,6 +115,16 @@ function HistoryUploadPanel() {
 export function HistoryVisualizerClient() {
   return (
     <Tabs defaultValue="s3">
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          nativeButton={false}
+          render={<Link href="/fleet/history/query" />}
+        >
+          Vehicle + time range query
+        </Button>
+      </div>
       <TabsList>
         <TabsTrigger value="s3">
           <Cloud aria-hidden="true" data-icon="inline-start" />

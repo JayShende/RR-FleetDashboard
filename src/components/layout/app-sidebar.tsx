@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { History, LayoutDashboard, Truck } from "lucide-react";
+import { CalendarRange, History, LayoutDashboard, Truck } from "lucide-react";
 
 import { UserMenu } from "@/components/layout/user-menu";
 import {
@@ -31,6 +31,7 @@ const navigationIcons = {
   "/dashboard": LayoutDashboard,
   "/fleet": Truck,
   "/fleet/history": History,
+  "/fleet/history/query": CalendarRange,
 } as const;
 
 function SidebarBrand() {

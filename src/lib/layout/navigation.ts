@@ -11,6 +11,10 @@ export const dashboardNavigation = [
     href: "/fleet/history",
     label: "Fleet history",
   },
+  {
+    href: "/fleet/history/query",
+    label: "History range query",
+  },
 ] as const;
 
 export interface DashboardBreadcrumb {
@@ -31,12 +35,23 @@ export function isDashboardRouteActive(pathname: string, href: string): boolean 
     return false;
   }
 
+  if (
+    href === "/fleet/history" &&
+    pathname.startsWith("/fleet/history/query")
+  ) {
+    return false;
+  }
+
   return pathname.startsWith(`${href}/`);
 }
 
 export function getDashboardPageTitle(pathname: string): string {
   if (pathname === "/dashboard") {
     return "Overview";
+  }
+
+  if (pathname.startsWith("/fleet/history/query")) {
+    return "History range query";
   }
 
   if (pathname.startsWith("/fleet/history")) {
@@ -59,6 +74,13 @@ export function getDashboardBreadcrumbs(
 ): DashboardBreadcrumb[] {
   if (pathname === "/dashboard") {
     return [{ label: "Overview" }];
+  }
+
+  if (pathname.startsWith("/fleet/history/query")) {
+    return [
+      { label: "Fleet history", href: "/fleet/history" },
+      { label: "Range query" },
+    ];
   }
 
   if (pathname.startsWith("/fleet/history")) {

@@ -1,3 +1,4 @@
+import type { FleetHistoryS3RangeResult } from "@/lib/fleet-history/fleet-history-range-result";
 import type {
   FleetHistoryS3BrowseResult,
   FleetHistoryS3FileResult,
@@ -5,6 +6,7 @@ import type {
 
 export const FLEET_HISTORY_S3_BROWSE_KEY = "/api/fleet/history/s3/browse" as const;
 export const FLEET_HISTORY_S3_FILE_KEY = "/api/fleet/history/s3/file" as const;
+export const FLEET_HISTORY_S3_RANGE_KEY = "/api/fleet/history/s3/range" as const;
 
 export class FleetHistoryS3FetchError extends Error {
   constructor(
@@ -56,6 +58,20 @@ export async function fetchFleetHistoryS3Browse(
 
   const response = await fetch(url, { cache: "no-store" });
   return readApiResponse<FleetHistoryS3BrowseResult>(response);
+}
+
+export async function fetchFleetHistoryS3Range(
+  vehicle: string,
+  from: string,
+  to: string,
+): Promise<FleetHistoryS3RangeResult> {
+  const url = new URL(FLEET_HISTORY_S3_RANGE_KEY, window.location.origin);
+  url.searchParams.set("vehicle", vehicle.trim());
+  url.searchParams.set("from", from.trim());
+  url.searchParams.set("to", to.trim());
+
+  const response = await fetch(url, { cache: "no-store" });
+  return readApiResponse<FleetHistoryS3RangeResult>(response);
 }
 
 export async function fetchFleetHistoryS3File(
