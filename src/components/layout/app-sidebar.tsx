@@ -86,7 +86,7 @@ export function AppSidebar({ email }: { email: string }) {
 
   return (
     <Sidebar collapsible="icon" variant="sidebar">
-      <SidebarHeader className="px-3 py-2 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-2">
+      <SidebarHeader className="px-4 py-3 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarBrand />
@@ -94,11 +94,13 @@ export function AppSidebar({ email }: { email: string }) {
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarSeparator className="group-data-[collapsible=icon]:hidden" />
+      <SidebarSeparator className="mx-3 opacity-60 group-data-[collapsible=icon]:hidden" />
 
-      <SidebarContent>
+      <SidebarContent className="px-1">
         <SidebarGroup>
-          <SidebarGroupLabel>Operations</SidebarGroupLabel>
+          <SidebarGroupLabel className="px-3 text-[0.6875rem] font-normal tracking-widest text-muted-foreground uppercase">
+            Operations
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {dashboardNavigation.map((item) => {
@@ -128,7 +130,7 @@ export function AppSidebar({ email }: { email: string }) {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter>
+      <SidebarFooter className="border-t border-sidebar-border/60 p-3">
         <UserMenu email={email} variant="sidebar" />
       </SidebarFooter>
 

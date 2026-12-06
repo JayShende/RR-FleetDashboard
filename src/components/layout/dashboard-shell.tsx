@@ -22,8 +22,8 @@ export function DashboardShell({ email, children }: DashboardShellProps) {
 
   if (!hasMounted) {
     return (
-      <div className="min-h-svh min-w-0 bg-muted/25">
-        <div className="mx-auto flex w-full max-w-[100rem] min-w-0 flex-1 flex-col p-4 sm:p-6 lg:p-8">
+      <div className="min-h-svh min-w-0 bg-background">
+        <div className="mx-auto flex w-full max-w-[100rem] min-w-0 flex-1 flex-col p-5 sm:p-7 lg:px-10 lg:py-9">
           {children}
         </div>
       </div>
@@ -34,7 +34,7 @@ export function DashboardShell({ email, children }: DashboardShellProps) {
     <SidebarProvider>
       <PageHeaderProvider>
         <AppSidebar email={email} />
-        <SidebarInset className="min-w-0 bg-muted/25">
+        <SidebarInset className="min-w-0 bg-background">
           <a
             href="#dashboard-content"
             className="fixed left-3 top-3 z-[100] -translate-y-20 rounded-md bg-background px-4 py-3 font-medium shadow-md focus:translate-y-0"
@@ -45,7 +45,7 @@ export function DashboardShell({ email, children }: DashboardShellProps) {
           <div
             id="dashboard-content"
             tabIndex={-1}
-            className="mx-auto flex w-full max-w-[100rem] min-w-0 flex-1 flex-col p-4 sm:p-6 lg:p-8"
+            className="mx-auto flex w-full max-w-[100rem] min-w-0 flex-1 flex-col p-5 sm:p-7 lg:px-10 lg:py-9"
           >
             {children}
           </div>

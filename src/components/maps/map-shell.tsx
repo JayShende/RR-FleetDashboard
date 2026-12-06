@@ -74,8 +74,8 @@ export function MapShell({ isLoading = false }: MapShellProps) {
     !accessToken || Boolean(mapError);
 
   return (
-    <section aria-labelledby="live-map-heading" className="overflow-hidden rounded-lg border bg-card">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3">
+    <section aria-labelledby="live-map-heading" className="overflow-hidden rounded-lg border border-border/70 bg-card">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/60 px-5 py-4">
         <div className="space-y-1">
           <h2 id="live-map-heading" className="text-sm font-medium">
             Live fleet map
@@ -121,7 +121,7 @@ export function MapShell({ isLoading = false }: MapShellProps) {
         )}
 
         {showNonMapAlert ? (
-          <div className="border-t px-4 py-3">
+          <div className="border-t border-border/60 px-5 py-4">
             <Alert>
               <AlertCircle />
               <AlertTitle>Non-map fleet access</AlertTitle>
@@ -135,7 +135,7 @@ export function MapShell({ isLoading = false }: MapShellProps) {
             </Alert>
           </div>
         ) : (
-          <div className="border-t px-4 py-3">
+          <div className="border-t border-border/60 px-5 py-4">
             <FleetStatusLegend />
           </div>
         )}

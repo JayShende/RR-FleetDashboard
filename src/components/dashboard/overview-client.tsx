@@ -31,7 +31,7 @@ export function OverviewClient() {
   const showInitialLoading = !hasMounted || (isLoading && !data);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {hasMounted ? (
         <RefreshStatus
           isLoading={showInitialLoading}

@@ -1,5 +1,4 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
 import {
   Tooltip,
   TooltipContent,
@@ -103,15 +102,14 @@ function MetricSection({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={headingId} className="space-y-4">
+    <section aria-labelledby={headingId} className="space-y-5">
       <div className="space-y-1">
         <h2 id={headingId} className="text-sm font-medium tracking-tight">
           {title}
         </h2>
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
-      <Separator />
-      {children}
+      <div className="border-t border-border/50 pt-1">{children}</div>
     </section>
   );
 }

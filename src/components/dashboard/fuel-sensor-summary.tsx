@@ -1,5 +1,4 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
 import { formatFleetCount } from "@/lib/display/metrics";
 import { FLEETX_FIELD_METADATA } from "@/lib/fleetx/field-metadata";
 import type { FleetSnapshotViewModel } from "@/lib/fleetx/view-models";
@@ -33,7 +32,7 @@ export function FuelSensorSummary({
   isLoading,
 }: FuelSensorSummaryProps) {
   return (
-    <section aria-labelledby="fuel-sensor-heading" className="space-y-4">
+    <section aria-labelledby="fuel-sensor-heading" className="space-y-5">
       <div className="space-y-1">
         <h2
           id="fuel-sensor-heading"
@@ -45,8 +44,7 @@ export function FuelSensorSummary({
           Fleetx-reported fuel sensor counters across the fleet.
         </p>
       </div>
-      <Separator />
-      <dl className="grid gap-x-6 gap-y-5 py-1 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="grid gap-x-6 gap-y-5 border-t border-border/50 py-1 pt-5 sm:grid-cols-2 xl:grid-cols-4">
         {FUEL_SENSOR_METRICS.map((metric) => (
           <div key={metric.key} className="min-w-0 space-y-1">
             <dt className="text-xs text-muted-foreground">{metric.label}</dt>

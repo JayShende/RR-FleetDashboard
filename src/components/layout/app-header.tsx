@@ -31,7 +31,7 @@ export function AppHeader({ email }: { email: string }) {
   const isNestedRoute = pageBreadcrumbs.length > 1;
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6">
+    <header className="sticky top-0 z-20 flex h-[3.25rem] shrink-0 items-center gap-3 border-b border-border/60 bg-background/75 px-4 backdrop-blur-md sm:px-6 lg:px-8">
       <SidebarTrigger className="-ml-1" />
       <Separator
         orientation="vertical"
@@ -67,7 +67,7 @@ export function AppHeader({ email }: { email: string }) {
             </Breadcrumb>
           </>
         ) : (
-          <h1 className="truncate text-base font-semibold tracking-tight">
+          <h1 className="truncate text-sm font-medium tracking-tight text-foreground/90">
             {pageTitle}
           </h1>
         )}
