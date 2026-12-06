@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Eye, LoaderCircle, Search } from "lucide-react";
 
 import { IstDateTimePicker } from "@/components/fleet/ist-datetime-picker";
@@ -25,6 +26,11 @@ import {
   fetchFleetHistoryS3Range,
   FleetHistoryS3FetchError,
 } from "@/lib/api/fleet-history-s3";
+import {
+  buildHistoryRangeQuerySearchParams,
+  parseHistoryRangeQuerySearchParams,
+  type HistoryRangeQueryParams,
+} from "@/lib/fleet-history/history-range-query-params";
 import { formatIstTimestamp, parseIstDateTimeLocal } from "@/lib/fleet-history/ist-datetime";
 import type { FleetHistorySnapshot } from "@/lib/fleet-history/types";
 
@@ -42,12 +48,22 @@ function formatMergedJson(snapshots: FleetHistorySnapshot[]): string {
   return JSON.stringify(snapshots, null, 2);
 }
 
+function syncHistoryRangeQueryUrl(pathname: string, params: HistoryRangeQueryParams) {
+  const search = buildHistoryRangeQuerySearchParams(params).toString();
+  const nextUrl = search ? `${pathname}?${search}` : pathname;
+  window.history.replaceState(null, "", nextUrl);
+}
+
 export function HistoryRangeQueryClient() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [vehicleNumber, setVehicleNumber] = useState("");
   const [fromValue, setFromValue] = useState("");
   const [toValue, setToValue] = useState("");
+  const [urlParamWarning, setUrlParamWarning] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const lastAutoRunSearchRef = useRef<string | null>(null);
   const [snapshots, setSnapshots] = useState<FleetHistorySnapshot[] | null>(null);
   const [sourceSummary, setSourceSummary] = useState<string | null>(null);
   const [queryLabel, setQueryLabel] = useState<string | null>(null);
@@ -75,37 +91,47 @@ export function HistoryRangeQueryClient() {
     }
   }, [mergedJson]);
 
-  async function runQuery() {
+  async function runQuery(queryOverride?: HistoryRangeQueryParams) {
     setError(null);
     setSnapshots(null);
     setSourceSummary(null);
     setQueryLabel(null);
     setDownloadFileName(null);
 
-    const trimmedVehicle = vehicleNumber.trim();
+    const trimmedVehicle = (queryOverride?.vehicle ?? vehicleNumber).trim();
+    const effectiveFrom = queryOverride?.from ?? fromValue;
+    const effectiveTo = queryOverride?.to ?? toValue;
+    const effectiveFromMs = parseIstDateTimeLocal(effectiveFrom);
+    const effectiveToMs = parseIstDateTimeLocal(effectiveTo);
 
     if (!trimmedVehicle) {
       setError("Enter a vehicle registration number.");
       return;
     }
 
-    if (fromMs === null || toMs === null) {
+    if (effectiveFromMs === null || effectiveToMs === null) {
       setError("Select both start and end timestamps in IST.");
       return;
     }
 
-    if (rangeReversed) {
+    if (effectiveToMs < effectiveFromMs) {
       setError("End timestamp must be the same as or after the start timestamp.");
       return;
     }
+
+    syncHistoryRangeQueryUrl(pathname, {
+      vehicle: trimmedVehicle,
+      from: effectiveFrom,
+      to: effectiveTo,
+    });
 
     setIsLoading(true);
 
     try {
       const result = await fetchFleetHistoryS3Range(
         trimmedVehicle,
-        fromValue,
-        toValue,
+        effectiveFrom,
+        effectiveTo,
       );
       setSnapshots(result.snapshots);
 
@@ -127,7 +153,7 @@ export function HistoryRangeQueryClient() {
 
       setSourceSummary(parts.join(" "));
       setQueryLabel(
-        `${trimmedVehicle} — ${formatIstTimestamp(new Date(result.fromMs).toISOString()) ?? fromValue} to ${formatIstTimestamp(new Date(result.toMs).toISOString()) ?? toValue}`,
+        `${trimmedVehicle} — ${formatIstTimestamp(new Date(result.fromMs).toISOString()) ?? effectiveFrom} to ${formatIstTimestamp(new Date(result.toMs).toISOString()) ?? effectiveTo}`,
       );
       setDownloadFileName(
         `${trimmedVehicle.replace(/\s+/g, "_")}-history-range.json`,
@@ -145,6 +171,47 @@ export function HistoryRangeQueryClient() {
       setIsLoading(false);
     }
   }
+
+  useEffect(() => {
+    const parsed = parseHistoryRangeQuerySearchParams(searchParams);
+
+    if (parsed.kind === "absent") {
+      setUrlParamWarning(null);
+      return;
+    }
+
+    if (parsed.kind === "invalid") {
+      setUrlParamWarning(parsed.message);
+
+      if (parsed.partial.vehicle !== undefined) {
+        setVehicleNumber(parsed.partial.vehicle);
+      }
+
+      if (parsed.partial.from !== undefined) {
+        setFromValue(parsed.partial.from);
+      }
+
+      if (parsed.partial.to !== undefined) {
+        setToValue(parsed.partial.to);
+      }
+
+      return;
+    }
+
+    setUrlParamWarning(null);
+    setVehicleNumber(parsed.params.vehicle);
+    setFromValue(parsed.params.from);
+    setToValue(parsed.params.to);
+
+    const searchKey = searchParams.toString();
+
+    if (lastAutoRunSearchRef.current === searchKey) {
+      return;
+    }
+
+    lastAutoRunSearchRef.current = searchKey;
+    void runQuery(parsed.params);
+  }, [searchParams]);
 
   return (
     <div className="space-y-6">
@@ -197,6 +264,12 @@ export function HistoryRangeQueryClient() {
             onChange={setToValue}
           />
         </div>
+
+        {urlParamWarning ? (
+          <Alert variant="destructive">
+            <AlertDescription>{urlParamWarning}</AlertDescription>
+          </Alert>
+        ) : null}
 
         {rangeReversed ? (
           <Alert variant="destructive">
