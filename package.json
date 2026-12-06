@@ -5,8 +5,6 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "package:standalone": "bash scripts/package-standalone.sh",
-    "package:deploy": "bash scripts/create-deploy-bundle.sh",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
