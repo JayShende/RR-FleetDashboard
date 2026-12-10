@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-
+import { redirectToPath } from "@/lib/auth/redirect";
 import { createSession, verifySessionToken } from "@/lib/auth/session";
 
 export async function GET(request: Request) {
@@ -8,7 +7,7 @@ export async function GET(request: Request) {
   const loginSecret = process.env.JWT_SECRET_Login;
 
   if (!token || !loginSecret) {
-    return NextResponse.redirect(new URL("/login", request.url), 303);
+    return redirectToPath("/login");
   }
 
   const session = await verifySessionToken(token, loginSecret);
@@ -17,9 +16,9 @@ export async function GET(request: Request) {
     !session ||
     session.email !== process.env.ADMIN_EMAIL?.trim().toLowerCase()
   ) {
-    return NextResponse.redirect(new URL("/login", request.url), 303);
+    return redirectToPath("/login");
   }
 
   await createSession(session.email, process.env.JWT_SECRET as string);
-  return NextResponse.redirect(new URL("/dashboard", request.url), 303);
+  return redirectToPath("/dashboard");
 }

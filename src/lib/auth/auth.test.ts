@@ -14,6 +14,7 @@ import {
   loginErrorMessages,
   loginRequestSchema,
 } from "./login-validation";
+import { redirectToPath } from "./redirect";
 import { signSessionToken, verifySessionToken } from "./session";
 
 const JWT_SECRET = "test-jwt-secret-with-at-least-32-characters";
@@ -178,6 +179,19 @@ describe("dashboard session tokens", () => {
       ),
       null,
     );
+  });
+});
+
+describe("same-host auth redirects", () => {
+  it("keeps the Location relative so a proxy bind address is not used", () => {
+    const response = redirectToPath("/login");
+
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), "/login");
+  });
+
+  it("rejects a protocol-relative path", () => {
+    assert.throws(() => redirectToPath("//localhost:3000/login"));
   });
 });
 

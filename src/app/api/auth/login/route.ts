@@ -4,6 +4,7 @@ import {
   InvalidCredentialsError,
   verifyCredentials,
 } from "@/lib/auth/credentials";
+import { redirectToPath } from "@/lib/auth/redirect";
 import {
   loginErrorMessages,
   loginRequestSchema,
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ redirectTo: "/dashboard" });
     }
 
-    return NextResponse.redirect(new URL("/dashboard", request.url), 303);
+    return redirectToPath("/dashboard");
   } catch (error) {
     if (error instanceof InvalidCredentialsError) {
       return errorResponse(
